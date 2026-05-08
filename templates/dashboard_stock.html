@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard Stock — AGDchile</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--card2:#21262d;--border:#30363d;
+    --text:#e6edf3;--text2:#8b949e;--gold:#d4a017;--blue:#58a6ff;
+    --green:#3fb950;--red:#f85149;--purple:#bc8cff;--orange:#ffa94d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;font-size:13px}
+  h1{font-size:18px;font-weight:600;padding:16px 20px 8px;border-bottom:1px solid var(--border)}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:16px 20px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px}
+  .kpi-label{font-size:11px;color:var(--text2);margin-bottom:6px}
+  .kpi-val{font-size:22px;font-weight:700}
+  .charts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:0 20px 16px}
+  .chart-box{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px}
+  .chart-title{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+  .tbl-wrap{overflow-x:auto;padding:0 20px 20px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{background:var(--card2);padding:8px 10px;text-align:left;color:var(--text2);font-weight:500;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:8px 10px;border-bottom:1px solid var(--border)}
+  tr:hover td{background:var(--card2)}
+  .tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700}
+  .tag-c{background:#1c3a5c;color:#58a6ff}
+  .tag-p{background:#1a3a2a;color:#3fb950}
+  .tag-pp{background:#7c3f00;color:#ffa94d}
+  .search-bar{display:flex;gap:8px;padding:8px 20px;align-items:center}
+  .search-bar input,.search-bar select{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px}
+  .search-bar input{flex:1}
+  .rec-count{color:var(--text2);font-size:12px;margin-left:auto}
+  .pos{color:var(--green)} .neg{color:var(--red)} .neu{color:var(--text2)}
+  .alerta{color:var(--orange)}
+</style>
+</head>
+<body>
+<h1>Dashboard Stock Actual — AGDchile</h1>
+
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">Vehículos en Stock</div><div class="kpi-val" id="kpi-total" style="color:var(--gold)">—</div></div>
+  <div class="kpi"><div class="kpi-label">Valor Total Precio Lista</div><div class="kpi-val" id="kpi-lista" style="color:var(--green)">—</div></div>
+  <div class="kpi"><div class="kpi-label">Valor Total Precio Toma</div><div class="kpi-val" id="kpi-toma" style="color:var(--blue)">—</div></div>
+  <div class="kpi"><div class="kpi-label">Margen Bruto Potencial</div><div class="kpi-val" id="kpi-margen" style="color:var(--purple)">—</div></div>
+  <div class="kpi"><div class="kpi-label">Días Prom. en Stock</div><div class="kpi-val" id="kpi-dias" style="color:var(--orange)">—</div></div>
+</div>
+
+<div class="charts">
+  <div class="chart-box"><div class="chart-title">Por Marca</div><canvas id="ch-marca" height="180"></canvas></div>
+  <div class="chart-box"><div class="chart-title">Por Tipo</div><canvas id="ch-tipo" height="180"></canvas></div>
+  <div class="chart-box"><div class="chart-title">Por Origen</div><canvas id="ch-origen" height="180"></canvas></div>
+</div>
+
+<div class="search-bar">
+  <input type="text" id="q" placeholder="Buscar marca, modelo, patente…" oninput="renderTabla()">
+  <select id="f-orig" onchange="renderTabla()">
+    <option value="">Todos los orígenes</option>
+    <option value="PROPIO">Propio</option>
+    <option value="CONSIG">Consignación</option>
+    <option value="PP">Parte de Pago</option>
+  </select>
+  <span class="rec-count" id="rec-count"></span>
+</div>
+
+<div class="tbl-wrap">
+  <table>
+    <thead><tr>
+      <th>ID</th><th>Marca</th><th>Modelo</th><th>Año</th><th>Color</th>
+      <th>Kms</th><th>Patente</th><th>Tipo</th><th>Origen</th>
+      <th>P. Toma</th><th>P. Lista</th><th>Margen</th><th>Días Stock</th>
+    </tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script>
+const fM = v => '$'+(v/1e6).toFixed(2).replace('.',',')+'M';
+const fN = v => '$'+Math.round(v).toLocaleString('es-CL');
+let DATA = [];
+
+async function load() {
+  const res = await fetch('/api/stock_dashboard');
+  DATA = await res.json();
+  renderKPIs();
+  renderCharts();
+  renderTabla();
+}
+
+function renderKPIs() {
+  const total = DATA.length;
+  const lista = DATA.reduce((s,r)=>s+(r.precio_lista||0),0);
+  const toma  = DATA.reduce((s,r)=>s+(r.precio_toma||0),0);
+  const gastos= DATA.reduce((s,r)=>s+(r.gastos||0),0);
+  const margen= lista - toma - gastos;
+  const dias  = total ? Math.round(DATA.reduce((s,r)=>s+(r.dias_stock||0),0)/total) : 0;
+  document.getElementById('kpi-total').textContent = total;
+  document.getElementById('kpi-lista').textContent = fM(lista);
+  document.getElementById('kpi-toma').textContent  = fM(toma);
+  document.getElementById('kpi-margen').textContent= fM(margen);
+  document.getElementById('kpi-dias').textContent  = dias + 'd';
+}
+
+function countBy(arr, key) {
+  return arr.reduce((acc,r)=>{ const k=r[key]||'S/D'; acc[k]=(acc[k]||0)+1; return acc; },{});
+}
+
+function makeChart(id, labels, vals, colors) {
+  const ctx = document.getElementById(id).getContext('2d');
+  new Chart(ctx, {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data:vals, backgroundColor:colors, borderColor:'#161b22', borderWidth:2 }] },
+    options:{ plugins:{ legend:{ position:'right', labels:{ color:'#8b949e', font:{size:11} }}}, cutout:'60%' }
+  });
+}
+
+function renderCharts() {
+  const COLORS = ['#58a6ff','#3fb950','#ffa94d','#f85149','#bc8cff','#d4a017','#79c0ff','#56d364'];
+  const marcas  = countBy(DATA,'marca');
+  const tipos   = countBy(DATA,'tipo');
+  const origenes= countBy(DATA,'origen');
+  makeChart('ch-marca',  Object.keys(marcas),   Object.values(marcas),   COLORS);
+  makeChart('ch-tipo',   Object.keys(tipos),    Object.values(tipos),    COLORS);
+  makeChart('ch-origen', Object.keys(origenes), Object.values(origenes), ['#3fb950','#58a6ff','#ffa94d']);
+}
+
+function renderTabla() {
+  const q = document.getElementById('q').value.toLowerCase();
+  const fo= document.getElementById('f-orig').value;
+  const d = DATA.filter(r => {
+    const txt=(r.marca+' '+r.modelo+' '+(r.patente||'')).toLowerCase();
+    return (!q||txt.includes(q)) && (!fo||r.origen===fo);
+  });
+  document.getElementById('rec-count').textContent = d.length+' vehículos';
+  const tagOrig = o => o==='CONSIG'?'<span class="tag tag-c">CONSIG</span>':
+                       o==='PP'    ?'<span class="tag tag-pp">PP</span>':
+                                    '<span class="tag tag-p">PROPIO</span>';
+  const alertaDias = n => n>90?'neg':n>60?'alerta':'';
+  document.getElementById('tbody').innerHTML = d.map(r => {
+    const margen = (r.precio_lista||0)-(r.precio_toma||0)-(r.gastos||0);
+    return `<tr>
+      <td class="neu">${r.id}</td>
+      <td><strong>${r.marca}</strong></td>
+      <td>${r.modelo}</td>
+      <td>${r.anio||'—'}</td>
+      <td>${r.color||'—'}</td>
+      <td class="neu">${(r.kms||0).toLocaleString('es-CL')}</td>
+      <td>${r.patente||'—'}</td>
+      <td>${r.tipo||'—'}</td>
+      <td>${tagOrig(r.origen)}</td>
+      <td>${fM(r.precio_toma||0)}</td>
+      <td>${fM(r.precio_lista||0)}</td>
+      <td class="${margen>=0?'pos':'neg'}">${fM(margen)}</td>
+      <td class="${alertaDias(r.dias_stock||0)}">${r.dias_stock||0}d</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="13" style="text-align:center;color:#8b949e;padding:20px">Sin vehículos en stock</td></tr>';
+}
+
+load();
+</script>
+</body>
+</html>

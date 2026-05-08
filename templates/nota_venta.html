@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Nota de Venta {{ v.id }}</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:Arial,sans-serif;font-size:11px;color:#000;background:#f0f0f0;}
+@media print{
+  body{background:#fff;font-size:10px;}
+  .no-print{display:none!important;}
+  .page{box-shadow:none;margin:0;padding:12mm 14mm;}
+}
+.page{width:210mm;min-height:297mm;margin:10px auto;padding:14mm 15mm;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.2);}
+.header{text-align:center;position:relative;margin-bottom:8px;}
+.header h1{font-size:20px;font-weight:900;letter-spacing:3px;}
+.header .sub{font-size:12px;margin-top:2px;}
+.header .id-box{position:absolute;top:0;right:0;text-align:right;font-size:10px;line-height:1.6;}
+.sep{border:none;border-top:2px solid #000;margin:6px 0 8px;}
+/* Sección con label destacado */
+.sec{border:1px solid #000;margin-bottom:7px;}
+.sec-head{display:flex;align-items:stretch;}
+.sec-label{background:#d0d0d0;padding:3px 8px;font-weight:700;font-size:10px;border-right:1px solid #000;writing-mode:horizontal-tb;white-space:nowrap;display:flex;align-items:center;}
+.sec-body{padding:7px 10px;flex:1;}
+.row{display:flex;gap:16px;margin-bottom:4px;align-items:baseline;flex-wrap:wrap;}
+.lbl{white-space:nowrap;}
+.val{border-bottom:1px solid #555;display:inline-block;min-width:140px;padding:0 3px;}
+.val-wide{min-width:280px;}
+.val-short{min-width:80px;}
+/* 2 columnas veh/venta */
+.two-col{display:grid;grid-template-columns:1fr 1fr;border:1px solid #000;margin-bottom:7px;}
+.col{padding:7px 10px;}
+.col:first-child{border-right:1px solid #000;}
+.col-head{font-weight:700;font-size:10px;background:#d0d0d0;padding:3px 8px;border-bottom:1px solid #000;margin:-7px -10px 7px;}
+.crow{margin-bottom:4px;}
+/* Tabla pagos */
+table{width:100%;border-collapse:collapse;font-size:10px;}
+th{background:#d0d0d0;border:1px solid #000;padding:3px 5px;text-align:center;font-size:9px;}
+td{border:1px solid #000;padding:3px 5px;}
+.tfoot-row td{font-weight:700;background:#f5f5f5;}
+/* Firmas */
+.sigs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:40px;margin-top:50px;margin-bottom:12px;}
+.sig{text-align:center;}
+.sig-line{border-top:1px solid #000;padding-top:4px;margin-top:38px;font-size:10px;}
+/* Legal */
+.legal{font-size:8.5px;line-height:1.45;margin-top:10px;}
+.legal p{margin-bottom:2px;}
+.footer-print{text-align:right;font-size:8px;color:#555;margin-top:8px;}
+/* Print btn */
+.print-btn{position:fixed;top:16px;right:16px;background:#1a73e8;color:#fff;border:none;padding:9px 18px;border-radius:6px;cursor:pointer;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.3);z-index:100;}
+.print-btn:hover{background:#1557b0;}
+</style>
+</head>
+<body>
+<button class="print-btn no-print" onclick="window.print()">🖨️ Imprimir / PDF</button>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>NOTA DE VENTA</h1>
+    <div class="sub">Patente: &nbsp;<strong>{{ (v.patente or '—')|upper }}</strong></div>
+    <div class="id-box">
+      Id: {{ v.id }}<br>
+      Santiago, {{ v.fecha_display }}
+    </div>
+  </div>
+  <hr class="sep">
+
+  <!-- CLIENTE -->
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-label">Cliente</div>
+      <div class="sec-body">
+        <div class="row">
+          <span class="lbl">Rut:</span><span class="val val-short">{{ v.cliente_rut or '' }}</span>
+          &nbsp;&nbsp;
+          <span class="lbl">Nombre:</span><span class="val val-wide">{{ v.cliente_nom or '' }}</span>
+        </div>
+        <div class="row">
+          <span class="lbl">Dirección:</span><span class="val" style="min-width:380px">{{ v.cliente_dir or '' }}</span>
+        </div>
+        <div class="row">
+          <span class="lbl">Comuna:</span><span class="val" style="min-width:150px">{{ v.cliente_ciudad or '' }}</span>
+          &nbsp;&nbsp;
+          <span class="lbl">Ciudad:</span><span class="val" style="min-width:150px">{{ v.cliente_ciudad or '' }}</span>
+        </div>
+        <div class="row">
+          <span class="lbl">Fono:</span><span class="val val-short"></span>
+          &nbsp;
+          <span class="lbl">Cel:</span><span class="val" style="min-width:120px">{{ v.cliente_tel or '' }}</span>
+          &nbsp;
+          <span class="lbl">email:</span><span class="val" style="min-width:180px">{{ v.cliente_email or '' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VEHÍCULO + VENTA -->
+  <div class="two-col">
+    <div class="col">
+      <div class="col-head">Vehículo</div>
+      {% if v.tipo or v.anio or v.color %}
+      <div class="crow" style="color:#555;font-size:10px;">{{ v.tipo or 'Auto' }} / Usado / {{ v.anio or '' }} / {{ v.color or '' }}</div>
+      {% endif %}
+      <div class="crow">Marca: <strong>{{ v.marca or '' }}</strong></div>
+      <div class="crow">Modelo: <strong>{{ v.modelo or '' }}</strong></div>
+      <div class="crow">Patente: <strong>{{ (v.patente or '')|upper }}</strong></div>
+      <div class="crow">Chassis: <span class="val" style="min-width:130px">{{ v.chassis or '' }}</span></div>
+      <div class="crow" style="display:flex;gap:12px;align-items:baseline;">
+        <span>Motor: <span class="val val-short">{{ v.motor or '' }}</span></span>
+        <span>KM: <strong>{{ "{:,.0f}".format(v.kms or 0).replace(',','.') }}</strong></span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="col-head">Venta</div>
+      <div class="crow">Fecha: <strong>{{ v.fecha_display }}</strong></div>
+      <div class="crow">Vendedor: <span class="val" style="min-width:190px">{{ v.ejec_nom or '' }}</span></div>
+      <div class="crow">Precio Lista: &nbsp; <strong>{{ (v.veh_precio_lista or 0)|clp }}</strong></div>
+      <div class="crow">Descuento: &nbsp;&nbsp;&nbsp;&nbsp; <span class="val val-short">{{ v.descuento|clp if v.descuento else '' }}</span></div>
+      <div class="crow">Precio Venta: &nbsp;&nbsp; <span class="val val-short">{{ v.precio_venta|clp if v.precio_venta else '' }}</span></div>
+      {% if v.gastos_transf and v.gastos_transf > 0 %}
+      <div class="crow" style="margin-top:4px;padding-top:4px;border-top:1px dashed #ccc">
+        Gastos Transferencia: &nbsp; <strong>{{ v.gastos_transf|clp }}</strong>
+        &nbsp;
+        <span style="font-size:9px;background:{% if v.quien_paga_transf == 'AGD' %}#ffe0e0{% else %}#e0ffe0{% endif %};padding:1px 5px;border-radius:3px">
+          {% if v.quien_paga_transf == 'AGD' %}AGD absorbe{% else %}Cliente paga{% endif %}
+        </span>
+      </div>
+      {% if v.quien_paga_transf == 'CLIENTE' %}
+      <div class="crow"><strong>Total a transferir: &nbsp; {{ (v.precio_venta + v.gastos_transf)|clp }}</strong></div>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- OBSERVACIONES -->
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-label">Observaciones</div>
+      <div class="sec-body" style="min-height:35px">{{ v.notas or '' }}</div>
+    </div>
+  </div>
+
+  <!-- FORMA DE PAGO -->
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-label">Forma<br>de Pago</div>
+      <div class="sec-body" style="padding:0">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:32px">Pago</th>
+              <th>Forma Pago</th>
+              <th style="width:90px">Monto</th>
+              <th style="width:65px">Nº Doc.</th>
+              <th style="width:75px">Fecha</th>
+              <th>Banco</th>
+              <th>Observaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in v.pagos %}
+            <tr>
+              <td style="text-align:center">{{ loop.index }}</td>
+              <td>{{ p.forma or '' }}</td>
+              <td style="text-align:right">{{ p.monto|clp if p.monto else '' }}</td>
+              <td>{{ p.nro_doc or '' }}</td>
+              <td>{{ p.fecha or '' }}</td>
+              <td>{{ p.banco or '' }}</td>
+              <td>{{ p.obs or '' }}</td>
+            </tr>
+            {% endfor %}
+            {% if not v.pagos %}
+            <tr><td colspan="7" style="height:22px"></td></tr>
+            {% endif %}
+          </tbody>
+          <tfoot>
+            <tr class="tfoot-row">
+              <td colspan="2" style="text-align:right">Total</td>
+              <td style="text-align:right">{{ v.total_pagos|clp if v.total_pagos else '' }}</td>
+              <td colspan="4"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- VEHÍCULOS P.P. -->
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-label">Vehículos<br>P.P.</div>
+      <div class="sec-body" style="padding:0">
+        <table>
+          <thead><tr><th>Marca</th><th>Modelo</th><th>Año</th><th>Tipo</th><th>Color</th><th>Kms</th><th>Patente</th><th>Valor Toma</th></tr></thead>
+          <tbody>
+            {% if v.vehiculo_pp %}
+            <tr>
+              <td>{{ v.vehiculo_pp.marca or '' }}</td>
+              <td>{{ v.vehiculo_pp.modelo or '' }}</td>
+              <td>{{ v.vehiculo_pp.anio or '' }}</td>
+              <td>{{ v.vehiculo_pp.tipo or '' }}</td>
+              <td>{{ v.vehiculo_pp.color or '' }}</td>
+              <td>{{ (v.vehiculo_pp.kms or 0)|int|string }}</td>
+              <td><strong>{{ (v.vehiculo_pp.patente or '')|upper }}</strong></td>
+              <td><strong>{{ (v.vehiculo_pp.monto_toma or 0)|clp }}</strong></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" style="height:22px"></td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIRMAS -->
+  <div class="sigs">
+    <div class="sig"><div class="sig-line">Vendedor</div></div>
+    <div class="sig"><div class="sig-line">Cliente</div></div>
+    <div class="sig"><div class="sig-line">Jefe Local</div></div>
+  </div>
+
+  <!-- LEGAL -->
+  <div class="legal">
+    <p><strong>Vehículo sin Garantía</strong></p>
+    <p>Esta solicitud de venta queda sujeta a la confirmación del vendedor y/o a la aprobación del crédito por parte del banco.</p>
+    <p>El comprador acepta el vehículo de ocasión en las condiciones que se encuentra y su entera satisfacción, sin derecho a reclamos posteriores.</p>
+    <p>Una vez firmada la nota de venta, no se hara devoluciones de dinero.</p>
+    <p>Los gastos producidos por el uso de vias exclusivas (TAG) son de completo cargo del comprador a partir de la fecha y hora indicada en la nota de venta.</p>
+  </div>
+
+  <div class="footer-print">Impreso por: {{ v.impreso }}</div>
+
+</div>
+</body>
+</html>

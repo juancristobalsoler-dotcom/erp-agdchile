@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Ventas 2026 — AGDchile</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d1117; --card: #161b22; --card2: #1c2128;
+    --border: #30363d; --text: #c9d1d9; --text2: #8b949e;
+    --blue: #58a6ff; --green: #3fb950; --orange: #f78166;
+    --gold: #e3b341; --purple: #bc8cff; --teal: #39d353;
+  }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; min-height: 100vh; }
+  .header { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 36px; height: 36px; background: var(--blue); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: #0d1117; }
+  .filter-bar { background: var(--card2); border-bottom: 1px solid var(--border); padding: 10px 24px; display: flex; gap: 6px; align-items: center; }
+  .filter-bar span { color: var(--text2); font-size: 11px; margin-right: 6px; }
+  .btn-filter { padding: 4px 14px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; font-size: 12px; transition: all .15s; }
+  .btn-filter:hover { border-color: var(--blue); color: var(--text); }
+  .btn-filter.active { background: var(--blue); border-color: var(--blue); color: #0d1117; font-weight: 600; }
+  .main { padding: 20px 24px; max-width: 1600px; margin: 0 auto; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; position: relative; overflow: hidden; }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .kpi-card.blue::before { background: var(--blue); } .kpi-card.green::before { background: var(--green); }
+  .kpi-card.gold::before { background: var(--gold); } .kpi-card.purple::before { background: var(--purple); }
+  .kpi-card.teal::before { background: var(--teal); }
+  .kpi-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .kpi-value { font-size: 26px; font-weight: 700; line-height: 1; }
+  .kpi-value.blue { color: var(--blue); } .kpi-value.green { color: var(--green); }
+  .kpi-value.gold { color: var(--gold); } .kpi-value.purple { color: var(--purple); }
+  .kpi-value.teal { color: var(--teal); }
+  .kpi-sub { font-size: 11px; color: var(--text2); margin-top: 6px; }
+  .chart-row { display: grid; gap: 12px; margin-bottom: 20px; }
+  .chart-row.r31 { grid-template-columns: 3fr 2fr; }
+  .chart-row.r11 { grid-template-columns: 1fr 1fr; }
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .chart-title { font-size: 13px; font-weight: 600; margin-bottom: 14px; color: var(--text); display: flex; align-items: center; justify-content: space-between; }
+  .chart-subtitle { font-size: 11px; color: var(--text2); font-weight: 400; }
+  canvas { max-height: 260px; }
+  .origen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .origen-box { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+  .origen-ttl { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .origen-val { font-size: 20px; font-weight: 700; }
+  .origen-sub { font-size: 11px; color: var(--text2); margin-top: 3px; }
+  .table-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 20px; }
+  .table-controls { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .table-controls input, .table-controls select { background: var(--card2); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 6px; font-size: 12px; }
+  .table-controls input { width: 210px; }
+  .table-controls input::placeholder { color: var(--text2); }
+  .table-count { margin-left: auto; font-size: 11px; color: var(--text2); }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th { padding: 8px 10px; text-align: left; background: var(--card2); color: var(--text2); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; border-bottom: 1px solid var(--border); cursor: pointer; white-space: nowrap; user-select: none; }
+  thead th:hover { color: var(--blue); }
+  thead th.sa::after { content: ' ▲'; } thead th.sd::after { content: ' ▼'; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+  tbody tr:hover { background: var(--card2); }
+  tbody td { padding: 8px 10px; white-space: nowrap; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+  .tc { background: rgba(88,166,255,.15); color: var(--blue); }
+  .tp { background: rgba(63,185,80,.15); color: var(--green); }
+  .neg { color: var(--orange); } .pos { color: var(--green); } .neu { color: var(--text2); }
+  .footer { text-align: center; padding: 16px; font-size: 11px; color: var(--text2); border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-left">
+    <div class="logo">A</div>
+    <div>
+      <div style="font-size:17px;font-weight:600;">Dashboard de Ventas 2026</div>
+      <div style="font-size:11px;color:var(--text2)">AGDchile &middot; 2026 &middot; <span id="hdr-ops">—</span> operaciones</div>
+    </div>
+  </div>
+  <div style="font-size:11px;color:var(--text2)" id="upd"></div>
+</div>
+<div class="filter-bar" id="filter-bar">
+  <span>FILTRAR POR MES:</span>
+  <button class="btn-filter active" data-mes="0" onclick="setF(0)">Todos</button>
+</div>
+<div class="main">
+  <div class="kpi-grid">
+    <div class="kpi-card blue"><div class="kpi-label">Unidades Vendidas</div><div class="kpi-value blue" id="ku">—</div><div class="kpi-sub" id="ku2"></div></div>
+    <div class="kpi-card green"><div class="kpi-label">Facturación Total</div><div class="kpi-value green" id="kv">—</div><div class="kpi-sub" id="kv2"></div></div>
+    <div class="kpi-card gold"><div class="kpi-label">Contribución Neta</div><div class="kpi-value gold" id="kc">—</div><div class="kpi-sub" id="kc2"></div></div>
+    <div class="kpi-card purple"><div class="kpi-label">% Margen Promedio</div><div class="kpi-value purple" id="km">—</div><div class="kpi-sub" id="km2"></div></div>
+    <div class="kpi-card teal"><div class="kpi-label">Días Stock Promedio</div><div class="kpi-value teal" id="kd">—</div><div class="kpi-sub" id="kd2"></div></div>
+  </div>
+  <div class="chart-row r31">
+    <div class="chart-card">
+      <div class="chart-title">Evolución Mensual <span class="chart-subtitle">Facturación · Contribución · Unidades</span></div>
+      <canvas id="cMes"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Consignación vs Propio</div>
+      <canvas id="cOrig" style="max-height:180px"></canvas>
+      <div class="origen-grid" id="ogrid"></div>
+    </div>
+  </div>
+  <div class="chart-row r11">
+    <div class="chart-card">
+      <div class="chart-title">Top Marcas <span class="chart-subtitle">Unidades &amp; contribución promedio</span></div>
+      <canvas id="cMarc"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Rendimiento por Ejecutivo <span class="chart-subtitle">Unidades &amp; contrib prom</span></div>
+      <canvas id="cTom"></canvas>
+    </div>
+  </div>
+  <div class="chart-row r11">
+    <div class="chart-card">
+      <div class="chart-title">Precio vs Contribución <span class="chart-subtitle">Cada punto = un vehículo</span></div>
+      <canvas id="cScat"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Días en Stock por Mes <span class="chart-subtitle">Promedio de permanencia</span></div>
+      <canvas id="cDias"></canvas>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="chart-title">Detalle de Operaciones</div>
+    <div class="table-controls">
+      <input type="text" id="srch" placeholder="Buscar marca, modelo, patente…" oninput="renderT()">
+      <select id="fMarca" onchange="renderT()"><option value="">Todas las marcas</option></select>
+      <select id="fTom" onchange="renderT()"><option value="">Todos los ejecutivos</option></select>
+      <select id="fOrig" onchange="renderT()"><option value="">Origen</option><option value="CONSIG">Consignación</option><option value="PROPIO">Propio</option></select>
+      <span class="table-count" id="tcount"></span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th onclick="srt('id')">ID</th>
+          <th onclick="srt('marca')">Marca / Modelo</th>
+          <th onclick="srt('año')">Año</th>
+          <th onclick="srt('kms')">Kms</th>
+          <th onclick="srt('fecha_venta')">F. Venta</th>
+          <th onclick="srt('precio_venta')">P. Venta</th>
+          <th onclick="srt('contribucion')">Contribución</th>
+          <th onclick="srt('margen')">% Margen</th>
+          <th onclick="srt('dias_stock')">Días</th>
+          <th onclick="srt('origen')">Origen</th>
+          <th onclick="srt('tomador')">Ejecutivo</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div class="footer">AGDchile &middot; Dashboard generado automáticamente &middot; Datos: BDVenta 2026</div>
+<script>
+const MESES=['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const COLS=['#58a6ff','#3fb950','#e3b341','#bc8cff','#f78166','#39d353','#ff7b72','#79c0ff','#d2a8ff','#ffa657','#56d364','#a5d6ff'];
+const TC={OFI:'#58a6ff',AAA:'#3fb950',EHM:'#e3b341',TSR:'#bc8cff',ASC:'#f78166',RLS:'#39d353'};
+
+function nm(m){
+  const u=m.toUpperCase().trim();
+  if(u==='B.M.W.'||u==='BMW')return 'BMW';
+  if(u==='MERCEDES BENZ')return 'Mercedes Benz';
+  if(u==='BYD')return 'BYD';
+  const w=m.trim().split(/\s+/);
+  return w.map(x=>x.charAt(0).toUpperCase()+x.slice(1).toLowerCase()).join(' ');
+}
+function fM(v){return'$'+(v/1e6).toFixed(1).replace('.',',')+'M';}
+function fP(v){return v.toFixed(1)+'%';}
+
+let DATA=[];
+async function loadDashboard(){
+  try{
+    const resp=await fetch('/api/dashboard');
+    const RAW=await resp.json();
+    if(!RAW.length){
+      document.getElementById('tbody').innerHTML='<tr><td colspan="11" style="text-align:center;padding:30px;color:var(--text2)">Sin ventas registradas en el ERP aún</td></tr>';
+    }
+    DATA=RAW.map(r=>({...r,marca:nm(r.marca||''),modelo:r.modelo||'',margen:r.precio_venta>0?r.contribucion/r.precio_venta*100:0}));
+    buildFilterButtons();
+    document.getElementById('hdr-ops').textContent=DATA.length;
+  }catch(e){
+    console.error('Error cargando datos:',e);
+    DATA=[];
+  }
+  popSelects();kpis();buildMensual();buildOrigen();buildMarcas();buildTomador();buildScat();buildDias();renderT();
+
+function buildFilterButtons(){
+  const bar=document.getElementById('filter-bar');
+  const meses=[...new Set(DATA.map(r=>r.mes))].sort((a,b)=>a-b);
+  meses.forEach(m=>{
+    const btn=document.createElement('button');
+    btn.className='btn-filter';
+    btn.dataset.mes=m;
+    btn.textContent=MESES[m];
+    btn.onclick=()=>setF(m);
+    bar.appendChild(btn);
+  });
+}
+}
+let aMes=0,sKey='fecha_venta',sDir=1,CH={};
+
+function fil(){return aMes===0?DATA:DATA.filter(r=>r.mes===aMes);}
+
+function kpis(){
+  const d=fil(),n=d.length;
+  const v=d.reduce((s,r)=>s+r.precio_venta,0);
+  const c=d.reduce((s,r)=>s+r.contribucion,0);
+  const mg=v>0?c/v*100:0;
+  const ds=n>0?d.reduce((s,r)=>s+r.dias_stock,0)/n:0;
+  document.getElementById('ku').textContent=n;
+  document.getElementById('ku2').textContent=aMes>0?MESES[aMes]+' 2026':'Todo 2026';
+  document.getElementById('kv').textContent=fM(v);
+  document.getElementById('kv2').textContent='$'+Math.round(v/n/1e3).toLocaleString('es-CL')+' k/u prom';
+  document.getElementById('kc').textContent=fM(c);
+  document.getElementById('kc2').textContent='$'+Math.round(c/n/1e3).toLocaleString('es-CL')+' k/u prom';
+  document.getElementById('km').textContent=fP(mg);
+  document.getElementById('km2').textContent=c>=0?'Margen positivo':'⚠ Margen negativo';
+  document.getElementById('kd').textContent=ds.toFixed(1);
+  document.getElementById('kd2').textContent='días promedio en stock';
+}
+
+const gOpts={responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{color:'#8b949e',font:{size:11}}}},scales:{x:{ticks:{color:'#8b949e',font:{size:11}},grid:{color:'#21262d'}},y:{ticks:{color:'#8b949e',font:{size:11}},grid:{color:'#21262d'}}}};
+
+function buildMensual(){
+  const mesesConDatos=[...new Set(DATA.map(r=>r.mes))].sort((a,b)=>a-b);
+  const bm=mesesConDatos.map(m=>{const d=DATA.filter(r=>r.mes===m);return{l:MESES[m].slice(0,3),n:d.length,v:d.reduce((s,r)=>s+r.precio_venta,0)/1e6,c:d.reduce((s,r)=>s+r.contribucion,0)/1e6};});
+  if(CH.mes)CH.mes.destroy();
+  CH.mes=new Chart(document.getElementById('cMes'),{data:{labels:bm.map(b=>b.l),datasets:[
+    {type:'bar',label:'Facturación ($M)',data:bm.map(b=>b.v.toFixed(1)),backgroundColor:'rgba(88,166,255,0.25)',borderColor:'#58a6ff',borderWidth:2,yAxisID:'y'},
+    {type:'bar',label:'Contribución ($M)',data:bm.map(b=>b.c.toFixed(2)),backgroundColor:'rgba(63,185,80,0.3)',borderColor:'#3fb950',borderWidth:2,yAxisID:'y'},
+    {type:'line',label:'Unidades',data:bm.map(b=>b.n),borderColor:'#e3b341',backgroundColor:'rgba(227,179,65,0.1)',borderWidth:2,pointRadius:5,pointBackgroundColor:'#e3b341',yAxisID:'y2',tension:0.3}
+  ]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{color:'#8b949e',font:{size:11}}}},scales:{y:{type:'linear',position:'left',ticks:{color:'#8b949e',font:{size:11},callback:v=>'$'+v+'M'},grid:{color:'#21262d'}},y2:{type:'linear',position:'right',ticks:{color:'#e3b341',font:{size:11}},grid:{display:false}},x:{ticks:{color:'#8b949e',font:{size:11}},grid:{color:'#21262d'}}}}});
+}
+
+function buildOrigen(){
+  const d=fil();
+  const cs=d.filter(r=>r.origen==='CONSIG'),pr=d.filter(r=>r.origen==='PROPIO');
+  if(CH.orig)CH.orig.destroy();
+  CH.orig=new Chart(document.getElementById('cOrig'),{type:'doughnut',data:{labels:['Consignación','Propio'],datasets:[{data:[cs.length,pr.length],backgroundColor:['rgba(88,166,255,0.7)','rgba(63,185,80,0.7)'],borderColor:['#58a6ff','#3fb950'],borderWidth:2}]},options:{responsive:true,maintainAspectRatio:true,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#8b949e',font:{size:11},padding:12}}}}});
+  const cC=cs.reduce((s,r)=>s+r.contribucion,0),cP=pr.reduce((s,r)=>s+r.contribucion,0);
+  document.getElementById('ogrid').innerHTML=`<div class="origen-box"><div class="origen-ttl">CONSIGNACIÓN</div><div class="origen-val" style="color:#58a6ff">${cs.length}u</div><div class="origen-sub">Contrib prom: ${fM(cs.length?cC/cs.length:0)}</div></div><div class="origen-box"><div class="origen-ttl">PROPIO</div><div class="origen-val" style="color:#3fb950">${pr.length}u</div><div class="origen-sub">Contrib prom: ${fM(pr.length?cP/pr.length:0)}</div></div>`;
+}
+
+function buildMarcas(){
+  const d=fil(),mp={};
+  d.forEach(r=>{if(!mp[r.marca])mp[r.marca]={u:0,c:0};mp[r.marca].u++;mp[r.marca].c+=r.contribucion;});
+  const s=Object.entries(mp).sort((a,b)=>b[1].u-a[1].u).slice(0,12);
+  if(CH.marc)CH.marc.destroy();
+  CH.marc=new Chart(document.getElementById('cMarc'),{type:'bar',data:{labels:s.map(e=>e[0]),datasets:[
+    {label:'Unidades',data:s.map(e=>e[1].u),backgroundColor:s.map((_,i)=>COLS[i%COLS.length]+'99'),borderColor:s.map((_,i)=>COLS[i%COLS.length]),borderWidth:1,yAxisID:'y'},
+    {type:'line',label:'Contrib prom ($M)',data:s.map(e=>(e[1].c/e[1].u/1e6).toFixed(2)),borderColor:'#e3b341',pointBackgroundColor:'#e3b341',borderWidth:2,pointRadius:4,tension:0.3,yAxisID:'y2'}
+  ]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{color:'#8b949e',font:{size:11}}}},scales:{y:{ticks:{color:'#8b949e',font:{size:10}},grid:{color:'#21262d'}},x:{ticks:{color:'#8b949e',font:{size:11}},grid:{color:'#21262d'}},y2:{display:false}}}});
+}
+
+function buildTomador(){
+  const d=fil(),mp={};
+  d.forEach(r=>{if(!mp[r.tomador])mp[r.tomador]={u:0,c:0};mp[r.tomador].u++;mp[r.tomador].c+=r.contribucion;});
+  const s=Object.entries(mp).sort((a,b)=>b[1].u-a[1].u);
+  if(CH.tom)CH.tom.destroy();
+  CH.tom=new Chart(document.getElementById('cTom'),{type:'bar',data:{labels:s.map(e=>e[0]),datasets:[
+    {label:'Unidades',data:s.map(e=>e[1].u),backgroundColor:s.map(e=>(TC[e[0]]||'#58a6ff')+'55'),borderColor:s.map(e=>TC[e[0]]||'#58a6ff'),borderWidth:2,yAxisID:'y'},
+    {type:'line',label:'Contrib prom ($M)',data:s.map(e=>(e[1].c/e[1].u/1e6).toFixed(2)),borderColor:'#f78166',pointBackgroundColor:'#f78166',borderWidth:2,pointRadius:5,tension:0.3,yAxisID:'y2'}
+  ]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{color:'#8b949e',font:{size:11}}}},scales:{y:{ticks:{color:'#8b949e',font:{size:11}},grid:{color:'#21262d'}},y2:{position:'right',ticks:{color:'#f78166',font:{size:11},callback:v=>'$'+v+'M'},grid:{display:false}},x:{ticks:{color:'#8b949e',font:{size:11}},grid:{color:'#21262d'}}}}});
+}
+
+function buildScat(){
+  const d=fil();
+  if(CH.scat)CH.scat.destroy();
+  CH.scat=new Chart(document.getElementById('cScat'),{type:'scatter',data:{datasets:[{label:'Vehículos',data:d.map(r=>({x:r.precio_venta/1e6,y:r.contribucion/1e6,_m:r.marca,_mo:r.modelo.slice(0,15)})),backgroundColor:d.map(r=>r.contribucion>=0?'rgba(88,166,255,0.5)':'rgba(247,129,102,0.6)'),borderColor:d.map(r=>r.contribucion>=0?'#58a6ff':'#f78166'),borderWidth:1,pointRadius:5}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.raw._m} ${ctx.raw._mo}: $${ctx.parsed.x.toFixed(1)}M → $${ctx.parsed.y.toFixed(2)}M`}}},scales:{x:{title:{display:true,text:'Precio Venta ($M)',color:'#8b949e',font:{size:11}},ticks:{color:'#8b949e',font:{size:11},callback:v=>'$'+v+'M'},grid:{color:'#21262d'}},y:{title:{display:true,text:'Contribución ($M)',color:'#8b949e',font:{size:11}},ticks:{color:'#8b949e',font:{size:11},callback:v=>'$'+v+'M'},grid:{color:'#21262d'}}}}});
+}
+
+function buildDias(){
+  const mesesConDatos=[...new Set(DATA.map(r=>r.mes))].sort((a,b)=>a-b);
+  const bm=mesesConDatos.map(m=>{const d=DATA.filter(r=>r.mes===m);return{l:MESES[m].slice(0,3),avg:d.length?d.reduce((s,r)=>s+r.dias_stock,0)/d.length:0};});
+  if(CH.dias)CH.dias.destroy();
+  CH.dias=new Chart(document.getElementById('cDias'),{type:'bar',data:{labels:bm.map(b=>b.l),datasets:[{label:'Días prom en stock',data:bm.map(b=>b.avg.toFixed(1)),backgroundColor:bm.map((_,i)=>COLS[i%COLS.length]+'66'),borderColor:bm.map((_,i)=>COLS[i%COLS.length]),borderWidth:2,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{y:{ticks:{color:'#8b949e',font:{size:11},callback:v=>v+'d'},grid:{color:'#21262d'}},x:{ticks:{color:'#8b949e',font:{size:11}},grid:{color:'#21262d'}}}}});
+}
+
+function popSelects(){
+  const ms=[...new Set(DATA.map(r=>r.marca))].sort();
+  const sm=document.getElementById('fMarca');
+  ms.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;sm.appendChild(o);});
+  const ts=[...new Set(DATA.map(r=>r.tomador))].sort();
+  const st=document.getElementById('fTom');
+  ts.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;st.appendChild(o);});
+}
+
+function renderT(){
+  const q=document.getElementById('srch').value.toLowerCase();
+  const fm=document.getElementById('fMarca').value;
+  const ft=document.getElementById('fTom').value;
+  const fo=document.getElementById('fOrig').value;
+  let d=fil();
+  if(q)d=d.filter(r=>(r.marca+' '+r.modelo+' '+r.patente).toLowerCase().includes(q));
+  if(fm)d=d.filter(r=>r.marca===fm);
+  if(ft)d=d.filter(r=>r.tomador===ft);
+  if(fo)d=d.filter(r=>r.origen===fo);
+  d=[...d].sort((a,b)=>{let av=a[sKey],bv=b[sKey];if(typeof av==='string'){av=av.toLowerCase();bv=bv.toLowerCase();}return av<bv?-sDir:av>bv?sDir:0;});
+  document.getElementById('tcount').textContent=d.length+' registros';
+  document.getElementById('tbody').innerHTML=d.map(r=>{
+    const mc=r.contribucion<0?'neg':r.contribucion===0?'neu':'pos';
+    const pc=r.margen<0?'neg':r.margen<5?'neu':'pos';
+    const ot=r.origen==='CONSIG'?'<span class="tag tc">CONSIG</span>':'<span class="tag tp">PROPIO</span>';
+    const tc2=TC[r.tomador]||'#8b949e';
+    return`<tr><td class="neu">${r.id}</td><td><strong>${r.marca}</strong><br><span style="color:var(--text2);font-size:11px">${r.modelo.slice(0,26)}</span></td><td>${r.año}</td><td class="neu">${r.kms.toLocaleString('es-CL')}</td><td class="neu">${r.fecha_venta}</td><td><strong>$${(r.precio_venta/1e6).toFixed(1)}M</strong></td><td class="${mc}"><strong>$${(r.contribucion/1e6).toFixed(2)}M</strong></td><td class="${pc}">${r.margen.toFixed(1)}%</td><td class="neu">${r.dias_stock}d</td><td>${ot}</td><td style="color:${tc2};font-weight:600">${r.tomador}</td></tr>`;
+  }).join('');
+  document.querySelectorAll('thead th').forEach(th=>{
+    th.classList.remove('sa','sd');
+    const k=th.getAttribute('onclick')?.match(/srt\('(.+?)'\)/)?.[1];
+    if(k===sKey)th.classList.add(sDir===1?'sa':'sd');
+  });
+}
+
+function srt(k){if(sKey===k)sDir*=-1;else{sKey=k;sDir=1;}renderT();}
+
+function setF(m){
+  aMes=m;
+  document.querySelectorAll('.btn-filter').forEach(b=>b.classList.toggle('active',b.dataset.mes==m));
+  kpis();buildOrigen();buildMarcas();buildTomador();buildScat();renderT();
+}
+
+document.getElementById('upd').textContent='Actualizado: '+new Date().toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'});
+loadDashboard();
+</script>
+</body>
+</html>
