@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>ERP AGDchile</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0d1117; --card: #161b22; --card2: #1c2128; --border: #30363d;
+  --text: #c9d1d9; --text2: #8b949e;
+  --blue: #58a6ff; --green: #3fb950; --orange: #f78166; --gold: #e3b341;
+  --purple: #bc8cff; --red: #f85149;
+}
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* NAV */
+.nav { background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; height: 52px; gap: 4px; position: sticky; top: 0; z-index: 100; }
+.nav-brand { font-weight: 700; font-size: 15px; color: var(--blue); margin-right: 20px; display: flex; align-items: center; gap: 8px; }
+.nav-brand .dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+.nav-tab { padding: 6px 16px; border-radius: 6px; border: none; background: transparent; color: var(--text2); cursor: pointer; font-size: 13px; transition: all .15s; }
+.nav-tab:hover { color: var(--text); background: var(--card2); }
+.nav-tab.active { background: var(--blue); color: #0d1117; font-weight: 600; }
+.nav-stats { margin-left: auto; display: flex; gap: 20px; font-size: 12px; }
+.ns-item { color: var(--text2); } .ns-val { color: var(--text); font-weight: 600; }
+
+/* MAIN */
+.main { padding: 20px; flex: 1; max-width: 1500px; margin: 0 auto; width: 100%; }
+.page { display: none; } .page.active { display: block; }
+
+/* CARDS */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+.card-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+
+/* FORMS */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.full { grid-column: 1/-1; }
+.form-group.w2 { grid-column: span 2; }
+label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: .4px; }
+input, select, textarea {
+  background: var(--card2); border: 1px solid var(--border); color: var(--text);
+  padding: 8px 10px; border-radius: 6px; font-size: 13px; font-family: inherit;
+  transition: border-color .15s; width: 100%;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue); }
+input::placeholder { color: var(--text2); }
+select option { background: var(--card2); }
+textarea { resize: vertical; min-height: 60px; }
+
+.section-label { font-size: 11px; color: var(--blue); text-transform: uppercase; letter-spacing: .5px; margin: 16px 0 10px; border-left: 3px solid var(--blue); padding-left: 8px; grid-column: 1/-1; }
+
+/* BUTTONS */
+.btn { padding: 8px 18px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: all .15s; }
+.btn-primary { background: var(--blue); color: #0d1117; }
+.btn-primary:hover { background: #79b8ff; }
+.btn-success { background: var(--green); color: #0d1117; }
+.btn-success:hover { background: #56d364; }
+.btn-danger { background: transparent; border: 1px solid var(--red); color: var(--red); padding: 4px 10px; font-size: 11px; }
+.btn-danger:hover { background: var(--red); color: #fff; }
+.btn-sm { padding: 4px 12px; font-size: 12px; }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+.btn-outline:hover { border-color: var(--blue); color: var(--blue); }
+.btn-row { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
+
+/* TABLES */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead th { padding: 8px 10px; text-align: left; background: var(--card2); color: var(--text2); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; border-bottom: 1px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; }
+thead th:hover { color: var(--blue); }
+tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+tbody tr:hover { background: var(--card2); cursor: pointer; }
+tbody td { padding: 8px 10px; white-space: nowrap; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+.tag-c { background: rgba(88,166,255,.15); color: var(--blue); }
+.tag-p { background: rgba(63,185,80,.15); color: var(--green); }
+.tag-stock { background: rgba(227,179,65,.15); color: var(--gold); }
+.tag-vendido { background: rgba(248,81,73,.15); color: var(--red); }
+.pos { color: var(--green); } .neg { color: var(--orange); } .neu { color: var(--text2); }
+
+/* SEARCH BAR */
+.search-bar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+.search-bar input { width: 220px; }
+.search-bar select { width: 160px; }
+.rec-count { margin-left: auto; font-size: 11px; color: var(--text2); }
+
+/* KPI row */
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.kpi-mini { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+.kpi-mini-label { font-size: 11px; color: var(--text2); text-transform: uppercase; }
+.kpi-mini-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+
+/* MODAL */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 500; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--card); border: 1px solid var(--border); border-radius: 12px; width: 90%; max-width: 700px; max-height: 90vh; overflow-y: auto; padding: 24px; }
+.modal-title { font-size: 15px; font-weight: 700; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+.modal-close { background: none; border: none; color: var(--text2); font-size: 20px; cursor: pointer; }
+.modal-close:hover { color: var(--text); }
+
+/* TOAST */
+.toast { position: fixed; bottom: 20px; right: 20px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 20px; font-size: 13px; z-index: 9999; transform: translateY(100px); opacity: 0; transition: all .3s; }
+.toast.show { transform: none; opacity: 1; }
+.toast.ok { border-left: 4px solid var(--green); }
+.toast.err { border-left: 4px solid var(--red); }
+
+/* CONTRIBUCION */
+.calc-box { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.calc-row { display: flex; justify-content: space-between; font-size: 12px; }
+.calc-total { border-top: 1px solid var(--border); padding-top: 8px; font-weight: 700; font-size: 14px; grid-column: 1/-1; display: flex; justify-content: space-between; }
+
+@media print { .nav, .btn-row, .search-bar, .btn { display: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand"><div class="dot"></div>ERP AGDchile</div>
+  <button class="nav-tab active" onclick="goTo('ingreso')">➕ Ingreso</button>
+  <button class="nav-tab" onclick="goTo('stock')">📦 Stock</button>
+  <button class="nav-tab" onclick="goTo('historial')">📋 Historial</button>
+  <button class="nav-tab" onclick="goTo('venta')">🧾 Nota de Venta</button>
+  <button class="nav-tab" onclick="goTo('dash')">📊 Dashboard</button>
+  <button class="nav-tab" onclick="goTo('config')">⚙ Config</button>
+  <div class="nav-stats">
+    <span class="ns-item">Stock: <span class="ns-val" id="ns-stock">—</span></span>
+    <span class="ns-item">Ventas: <span class="ns-val" id="ns-ventas">—</span></span>
+    <span class="ns-item">Facturación: <span class="ns-val" id="ns-fact">—</span></span>
+    <span class="ns-item">Contrib: <span class="ns-val" id="ns-contrib">—</span></span>
+  </div>
+</nav>
+
+<div class="main">
+
+  <!-- ══ STOCK ══ -->
+  <div id="page-stock" class="page">
+    <div class="kpi-row" id="kpi-row"></div>
+    <div id="stock-kpis" style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px"></div>
+    <div class="card">
+      <div class="card-title">
+        Inventario Actual
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline btn-sm" onclick="refreshStock()">↻ Actualizar</button>
+          <button class="btn btn-primary btn-sm" onclick="goTo('ingreso')">+ Ingresar vehículo</button>
+        </div>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="stock-q" placeholder="Buscar marca, modelo, patente…" oninput="renderStock()">
+        <select id="stock-orig" onchange="renderStock()"><option value="">Todos los orígenes</option><option value="CONSIG">Consignación</option><option value="PROPIO">Propio</option><option value="PP">Parte de Pago</option></select>
+        <select id="stock-ejec" onchange="renderStock()"><option value="">Todos los ejecutivos</option></select>
+        <span class="rec-count" id="stock-count"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>Marca / Modelo</th><th>Año</th><th>Patente</th><th>Kms</th>
+            <th>Origen</th><th>Proveedor</th><th>P. Toma</th><th>P. Lista</th>
+            <th>Días</th><th>Ejecutivo</th><th>Acciones</th>
+          </tr></thead>
+          <tbody id="stock-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ INGRESO ══ -->
+  <div id="page-ingreso" class="page active">
+    <div class="card">
+      <div class="card-title">Ingreso de Vehículo</div>
+      <form id="form-ingreso" onsubmit="submitIngreso(event)">
+        <div class="form-grid">
+          <div class="section-label">Datos del Vehículo</div>
+          <div class="form-group"><label>Marca *</label><input id="i-marca" placeholder="Mercedes Benz" required></div>
+          <div class="form-group w2"><label>Modelo *</label><input id="i-modelo" placeholder="GLE 400d Coupé" required></div>
+          <div class="form-group"><label>Año</label><input id="i-anio" type="number" placeholder="2023"></div>
+          <div class="form-group"><label>Color</label><input id="i-color" placeholder="Negro"></div>
+          <div class="form-group"><label>Kilómetros</label><input id="i-kms" type="number" placeholder="45000"></div>
+          <div class="form-group"><label>Patente</label><input id="i-patente" placeholder="ABCD-12"></div>
+          <div class="form-group">
+            <label>Tipo</label>
+            <select id="i-tipo">
+              <option value="Auto">Auto</option><option value="SUV">SUV</option>
+              <option value="Camioneta">Camioneta</option><option value="Deportivo">Deportivo</option>
+              <option value="Furgón">Furgón</option><option value="Moto">Moto</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Chassis / VIN</label><input id="i-chassis" placeholder="Nº chassis o VIN"></div>
+          <div class="form-group"><label>Motor</label><input id="i-motor" placeholder="2.0T, 3.0d…"></div>
+
+          <div class="section-label">Origen y Proveedor</div>
+          <div class="form-group">
+            <label>Adquirido *</label>
+            <select id="i-origen" onchange="toggleProveedor()">
+              <option value="CONSIG">Consignación</option>
+              <option value="PROPIO">Compra Propia</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>¿Cómo llegó?</label>
+            <select id="i-como">
+              <option value="">— Seleccionar —</option>
+              <option value="Cliente antiguo">Cliente antiguo</option>
+              <option value="Referido">Referido</option>
+              <option value="Redes sociales (orgánico)">Redes sociales (orgánico)</option>
+              <option value="Pauta digital">Pauta digital</option>
+              <option value="Portal automotriz">Portal automotriz</option>
+              <option value="Gestión activa CRM">Gestión activa CRM</option>
+              <option value="Toma en parte de pago">Toma en parte de pago</option>
+              <option value="Walk-in">Walk-in</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Ejecutivo captador</label><select id="i-ejec"></select></div>
+          <div class="form-group" id="grp-pnom"><label>Nombre proveedor / consignante</label><input id="i-pnom" placeholder="Juan Pérez"></div>
+          <div class="form-group" id="grp-prut"><label>RUT proveedor</label><input id="i-prut" placeholder="12.345.678-9"></div>
+          <div class="form-group" id="grp-ptel"><label>Teléfono proveedor</label><input id="i-ptel" placeholder="+56 9 1234 5678"></div>
+
+          <div class="section-label">Precios</div>
+          <div class="form-group"><label>Precio de toma / compra ($)</label><input id="i-ptoma" type="number" placeholder="25000000" oninput="calcIngreso()"></div>
+          <div class="form-group"><label>Precio lista ($)</label><input id="i-plista" type="number" placeholder="29970000" oninput="calcIngreso()"></div>
+          <div class="form-group"><label>Gastos ($)</label><input id="i-gastos" type="number" placeholder="240000" oninput="calcIngreso()"></div>
+          <div class="form-group"><label>Fecha ingreso</label><input id="i-fecha" type="date"></div>
+
+          <div class="section-label">Documentación</div>
+          <div class="form-group full" style="flex-direction:row;gap:24px;align-items:center;flex-wrap:wrap">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="i-doc-rtv"> Revisión técnica vigente</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="i-doc-soap"> SOAP vigente</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="i-doc-patente"> Patente al día</label>
+          </div>
+          <div class="form-group full"><label>Notas internas</label><textarea id="i-notas" placeholder="Observaciones del vehículo…"></textarea></div>
+        </div>
+
+        <div class="calc-box" id="calc-ingreso" style="display:none">
+          <div class="calc-row"><span>Precio lista</span><span id="ci-lista">—</span></div>
+          <div class="calc-row"><span>Precio toma</span><span id="ci-toma">—</span></div>
+          <div class="calc-row"><span>Gastos estimados</span><span id="ci-gastos">—</span></div>
+          <div class="calc-total"><span>Margen bruto estimado</span><span id="ci-margen">—</span></div>
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" class="btn btn-success">✓ Registrar vehículo</button>
+          <button type="button" class="btn btn-outline" onclick="resetIngreso()">Limpiar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══ VENTA ══ -->
+  <div id="page-venta" class="page">
+    <div class="card">
+      <div class="card-title">Nueva Nota de Venta</div>
+      <form id="form-venta" onsubmit="submitVenta(event)">
+        <div class="form-grid">
+          <div class="section-label">Vehículo</div>
+          <div class="form-group w2">
+            <label>Seleccionar vehículo del stock *</label>
+            <select id="v-vehiculo" onchange="onVehiculoSelect()" required>
+              <option value="">— Seleccionar —</option>
+            </select>
+          </div>
+          <div id="veh-detail" style="display:none;grid-column:1/-1;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;"></div>
+
+          <div class="section-label">Datos del Cliente</div>
+          <div class="form-group"><label>Nombre *</label><input id="v-cnom" placeholder="Juan Pérez" required></div>
+          <div class="form-group"><label>RUT</label><input id="v-crut" placeholder="12.345.678-9"></div>
+          <div class="form-group"><label>Teléfono</label><input id="v-ctel" placeholder="+56 9 1234 5678"></div>
+          <div class="form-group"><label>Email</label><input id="v-cemail" placeholder="juan@gmail.com"></div>
+          <div class="form-group w2"><label>Dirección</label><input id="v-cdir" placeholder="Av. Providencia 123, Dpto 45"></div>
+          <div class="form-group"><label>Ciudad / Comuna</label><input id="v-cciudad" placeholder="Santiago"></div>
+
+          <div class="section-label">Precio y Pago</div>
+          <div class="form-group"><label>Precio de venta ($) *</label><input id="v-pv" type="number" required oninput="calcVenta()"></div>
+          <div class="form-group"><label>Descuento ($)</label><input id="v-desc" type="number" value="0" oninput="calcVenta()"></div>
+          <div class="form-group"><label>Ejecutivo vendedor *</label><select id="v-ejec" required></select></div>
+          <div class="form-group"><label>Fecha venta</label><input id="v-fecha" type="date"></div>
+
+          <div class="section-label">Gastos de Transferencia</div>
+          <div class="form-group">
+            <label>Monto gastos de transferencia ($)</label>
+            <input id="v-gtransf" type="number" value="0" placeholder="0" oninput="calcVenta()">
+          </div>
+          <div class="form-group">
+            <label>¿Quién absorbe la transferencia?</label>
+            <div style="display:flex;gap:16px;margin-top:6px">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:normal">
+                <input type="radio" name="quien-transf" id="v-transf-cliente" value="CLIENTE" checked onchange="calcVenta()">
+                Cliente paga (no afecta margen)
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:normal">
+                <input type="radio" name="quien-transf" id="v-transf-agd" value="AGD" onchange="calcVenta()">
+                AGD absorbe (baja el margen)
+              </label>
+            </div>
+          </div>
+
+          <div class="section-label" style="grid-column:1/-1">Detalle de Pagos</div>
+          <div style="grid-column:1/-1">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <span style="font-size:12px;color:var(--text2)">Desglose por forma de pago</span>
+              <button type="button" class="btn btn-outline btn-sm" onclick="addPagoRow()">+ Agregar línea</button>
+            </div>
+            <div class="tbl-wrap" style="margin:0">
+              <table id="pagos-table" style="font-size:12px">
+                <thead><tr>
+                  <th style="width:28px">#</th><th style="width:160px">Forma de Pago</th>
+                  <th style="width:130px">Monto ($)</th><th style="width:80px">Nº Doc.</th>
+                  <th style="width:120px">Fecha</th><th style="width:120px">Banco</th>
+                  <th>Observaciones</th><th style="width:30px"></th>
+                </tr></thead>
+                <tbody id="pagos-tbody"></tbody>
+                <tfoot><tr>
+                  <td colspan="2" style="text-align:right;font-weight:600;padding:6px 8px;border:1px solid var(--border)">Total pagos:</td>
+                  <td style="font-weight:700;padding:6px 8px;border:1px solid var(--border)" id="pagos-total">$0</td>
+                  <td colspan="5" style="border:1px solid var(--border)"></td>
+                </tr></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <div class="form-group full"><label>Notas</label><textarea id="v-notas" placeholder="Observaciones de la venta…"></textarea></div>
+        </div>
+
+        <div class="calc-box" id="calc-venta" style="display:none">
+          <div class="calc-row"><span>Precio venta</span><span id="cv-pv">—</span></div>
+          <div class="calc-row"><span>Descuento</span><span id="cv-desc" class="neg">—</span></div>
+          <div class="calc-row"><span>Precio toma</span><span id="cv-toma" class="neg">—</span></div>
+          <div class="calc-row"><span>Gastos vehículo</span><span id="cv-gastos" class="neg">—</span></div>
+          <div class="calc-row" id="cv-transf-row" style="display:none"><span id="cv-transf-lbl">Transferencia</span><span id="cv-transf" class="neg">—</span></div>
+          <div class="calc-total"><span>Contribución neta estimada</span><span id="cv-contrib">—</span></div>
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" class="btn btn-success">✓ Registrar venta</button>
+          <button type="button" class="btn btn-outline" onclick="resetVenta()">Limpiar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══ HISTORIAL ══ -->
+  <div id="page-historial" class="page">
+    <div class="card">
+      <div class="card-title">
+        Historial de Ventas
+        <button class="btn btn-outline btn-sm" onclick="refreshHistorial()">↻ Actualizar</button>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="h-q" placeholder="Buscar cliente, marca, patente…" oninput="renderHistorial()">
+        <select id="h-mes" onchange="renderHistorial()"><option value="">Todos los meses</option></select>
+        <select id="h-año" onchange="renderHistorial()"><option value="">Todos los años</option></select>
+        <select id="h-ejec" onchange="renderHistorial()"><option value="">Todos los ejecutivos</option></select>
+        <select id="h-orig" onchange="renderHistorial()"><option value="">Todos los orígenes</option><option value="CONSIG">Consignación</option><option value="PROPIO">Propio</option></select>
+        <span class="rec-count" id="h-count"></span>
+      </div>
+      <div id="h-kpi-row" style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:0 0 14px 0"></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Nº</th><th>Fecha</th><th>Vehículo</th><th>Patente</th><th>Cliente</th>
+            <th>Origen</th><th>P. Venta</th><th>Descuento</th><th>Contribución</th>
+            <th>% Margen</th><th>F. Pago</th><th>Ejecutivo</th><th>Nota</th><th></th>
+          </tr></thead>
+          <tbody id="h-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CONFIG ══ -->
+  <div id="page-config" class="page">
+    <div class="card">
+      <div class="card-title">Ejecutivos de Venta</div>
+      <div class="tbl-wrap" style="margin-bottom:16px">
+        <table><thead><tr><th>Código</th><th>Nombre</th><th style="width:110px">Acciones</th></tr></thead>
+        <tbody id="ejec-tbody"></tbody></table>
+      </div>
+      <div class="form-grid" style="max-width:400px">
+        <div class="form-group"><label>Código (3 letras)</label><input id="cfg-cod" placeholder="XYZ" maxlength="5"></div>
+        <div class="form-group"><label>Nombre completo</label><input id="cfg-nom" placeholder="Carlos Pérez"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="addEjec()">+ Agregar ejecutivo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ DASHBOARD ══ -->
+  <div id="page-dash" class="page"></div>
+
+</div><!-- /main -->
+
+<!-- MODAL editar vehículo -->
+<div class="modal-overlay" id="modal-veh">
+  <div class="modal">
+    <div class="modal-title">Editar Vehículo <button class="modal-close" onclick="closeModal('modal-veh')">✕</button></div>
+    <div class="form-grid" id="modal-veh-content"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveVeh()">Guardar cambios</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-veh')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════
+// CONFIGURACIÓN — pega aquí la URL de tu Apps Script tras publicarlo
+// ══════════════════════════════════════════════════════════════════════════
+const GAS_URL = 'PEGA_AQUÍ_LA_URL_DE_TU_APPS_SCRIPT';
+
+// ══════════════════════════════════════════════════════════════════════════
+// CAPA DE COMUNICACIÓN CON GOOGLE APPS SCRIPT
+// ══════════════════════════════════════════════════════════════════════════
+async function gasGet(action, params = {}) {
+  try {
+    const qs  = new URLSearchParams({ action, ...params });
+    const res = await fetch(`${GAS_URL}?${qs}`);
+    return await res.json();
+  } catch (err) {
+    toast('Error de conexión con Google Sheets', 'err');
+    return [];
+  }
+}
+
+// POST con no-cors: el dato llega al Sheet pero la respuesta es opaca.
+// Tras el POST se espera 1.2 s para que el Script procese antes de refrescar.
+async function gasPost(action, sheet, data, id = null) {
+  await fetch(GAS_URL, {
+    method: 'POST',
+    body:   JSON.stringify({ action, sheet, data, id }),
+    mode:   'no-cors'
+  });
+  await new Promise(r => setTimeout(r, 1200));
+}
+
+let _idSeq = Date.now();
+function genId() { return _idSeq++; }
+
+// ══════════════════════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════════════════════
+const fM = v => '$' + (v / 1e6).toFixed(2).replace('.', ',') + 'M';
+const fN = v => '$' + Math.round(v).toLocaleString('es-CL');
+const fD = s => s ? s.slice(0, 10) : '—';
+const diasDesde = f => f ? Math.floor((new Date() - new Date(f)) / 86400000) : null;
+const stockColor = f => { const d = diasDesde(f); return !d ? '#8b949e' : d <= 30 ? '#3fb950' : d <= 45 ? '#d29922' : '#f85149'; };
+
+let EJECUTIVOS = [], STOCK = [], VENTAS = [];
+let editingVehId = null;
+
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className   = 'toast show ' + type;
+  setTimeout(() => el.className = 'toast', 3500);
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// NAVEGACIÓN
+// ══════════════════════════════════════════════════════════════════════════
+function goTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const tabs = ['ingreso', 'stock', 'historial', 'venta', 'dash', 'config'];
+  document.querySelectorAll('.nav-tab')[tabs.indexOf(page)]?.classList.add('active');
+  if (page === 'stock')    refreshStock();
+  if (page === 'venta')    loadStockSelect();
+  if (page === 'historial') refreshHistorial();
+  if (page === 'config')   loadConfig();
+  if (page === 'dash')     renderDash();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// NAV STATS
+// ══════════════════════════════════════════════════════════════════════════
+async function loadStats() {
+  const s = await gasGet('getStats');
+  document.getElementById('ns-stock').textContent  = s.stock;
+  document.getElementById('ns-ventas').textContent = s.unidades;
+  document.getElementById('ns-fact').textContent   = fM(s.facturacion);
+  document.getElementById('ns-contrib').textContent = fM(s.contribucion);
+  document.getElementById('kpi-row').innerHTML = `
+    <div class="kpi-mini"><div class="kpi-mini-label">Vehículos en Stock</div><div class="kpi-mini-val" style="color:var(--gold)">${s.stock}</div></div>
+    <div class="kpi-mini"><div class="kpi-mini-label">Unidades Vendidas</div><div class="kpi-mini-val" style="color:var(--blue)">${s.unidades}</div></div>
+    <div class="kpi-mini"><div class="kpi-mini-label">Facturación Total</div><div class="kpi-mini-val" style="color:var(--green)">${fM(s.facturacion)}</div></div>
+    <div class="kpi-mini"><div class="kpi-mini-label">Contribución Total</div><div class="kpi-mini-val" style="color:var(--purple)">${fM(s.contribucion)}</div></div>
+  `;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// EJECUTIVOS
+// ══════════════════════════════════════════════════════════════════════════
+async function loadEjecutivos() {
+  EJECUTIVOS = await gasGet('getEjecutivos');
+  if (!Array.isArray(EJECUTIVOS)) EJECUTIVOS = [];
+  ['i-ejec', 'v-ejec', 'stock-ejec', 'h-ejec'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const prev    = sel.value;
+    const optBase = id.includes('stock') || id.includes('h-') ? '<option value="">Todos</option>' : '<option value="">— Ejecutivo —</option>';
+    sel.innerHTML = optBase + EJECUTIVOS.map(e => `<option value="${e.codigo}">${e.codigo} — ${e.nombre}</option>`).join('');
+    if (prev) sel.value = prev;
+  });
+}
+
+async function addEjec() {
+  const cod = document.getElementById('cfg-cod').value.trim().toUpperCase();
+  const nom = document.getElementById('cfg-nom').value.trim();
+  if (!cod || !nom) return toast('Completar código y nombre', 'err');
+  const newEjec = { id: genId(), codigo: cod, nombre: nom };
+  await gasPost('add', 'Ejecutivos', newEjec);
+  document.getElementById('cfg-cod').value = '';
+  document.getElementById('cfg-nom').value = '';
+  await loadEjecutivos(); loadConfig(); toast('Ejecutivo agregado');
+}
+
+async function loadConfig() {
+  await loadEjecutivos();
+  document.getElementById('ejec-tbody').innerHTML = EJECUTIVOS.map(e =>
+    `<tr id="ejec-row-${e.id}">
+      <td><strong>${e.codigo}</strong></td>
+      <td>${e.nombre}</td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="editEjec(${e.id},'${e.codigo}','${String(e.nombre).replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">✎ Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="delEjec(${e.id})">✕</button>
+      </td>
+    </tr>`
+  ).join('');
+}
+
+function editEjec(id, cod, nom) {
+  const S = "background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:4px;width:100%";
+  document.getElementById(`ejec-row-${id}`).innerHTML = `
+    <td><input id="ejec-cod-${id}" value="${cod}" maxlength="5" style="${S};width:60px"></td>
+    <td><input id="ejec-nom-${id}" value="${nom}" style="${S}"></td>
+    <td>
+      <button class="btn btn-primary btn-sm" onclick="saveEjec(${id})">Guardar</button>
+      <button class="btn btn-outline btn-sm" onclick="loadConfig()">Cancelar</button>
+    </td>`;
+}
+
+async function saveEjec(id) {
+  const cod = document.getElementById(`ejec-cod-${id}`).value.trim().toUpperCase();
+  const nom = document.getElementById(`ejec-nom-${id}`).value.trim();
+  if (!cod || !nom) return toast('Completar código y nombre', 'err');
+  await gasPost('update', 'Ejecutivos', { codigo: cod, nombre: nom }, id);
+  await loadConfig(); toast('Ejecutivo actualizado');
+}
+
+async function delEjec(id) {
+  if (!confirm('¿Eliminar este ejecutivo?')) return;
+  await gasPost('delete', 'Ejecutivos', null, id);
+  await loadConfig(); toast('Ejecutivo eliminado');
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// STOCK
+// ══════════════════════════════════════════════════════════════════════════
+async function refreshStock() {
+  const all = await gasGet('getVehiculos');
+  STOCK = Array.isArray(all) ? all.filter(v => v.estado === 'STOCK') : [];
+  renderStock(); loadStats(); renderStockKPIs();
+}
+
+function renderStockKPIs() {
+  const d      = STOCK;
+  const total  = d.length;
+  const lista  = d.reduce((s, r) => s + (parseFloat(r.precio_lista) || 0), 0);
+  const toma   = d.reduce((s, r) => s + (parseFloat(r.precio_toma) || 0), 0);
+  const gastos = d.reduce((s, r) => s + (parseFloat(r.gastos) || 0), 0);
+  const margen = lista - toma - gastos;
+  const diasProm = total ? Math.round(d.reduce((s, r) => s + (diasDesde(r.fecha_ingreso) || 0), 0) / total) : 0;
+  const kpis = [
+    { label: 'Unidades en Stock',  val: total,        color: 'var(--gold)'   },
+    { label: 'Valor Precio Lista', val: fM(lista),    color: 'var(--green)'  },
+    { label: 'Valor Precio Toma',  val: fM(toma),     color: 'var(--blue)'   },
+    { label: 'Margen Bruto Pot.',  val: fM(margen),   color: 'var(--purple)' },
+    { label: 'Días Prom. Stock',   val: diasProm + 'd', color: 'var(--orange)' },
+  ];
+  document.getElementById('stock-kpis').innerHTML = kpis.map(k =>
+    `<div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 14px">
+      <div style="font-size:10px;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px">${k.label}</div>
+      <div style="font-size:18px;font-weight:700;color:${k.color}">${k.val}</div>
+    </div>`
+  ).join('');
+}
+
+function renderStock() {
+  const q  = document.getElementById('stock-q').value.toLowerCase();
+  const fo = document.getElementById('stock-orig').value;
+  const fe = document.getElementById('stock-ejec').value;
+  const d  = STOCK.filter(r => {
+    const txt = (r.marca + ' ' + r.modelo + ' ' + r.patente).toLowerCase();
+    return (!q || txt.includes(q)) && (!fo || r.origen === fo) && (!fe || r.ejecutivo === fe);
+  });
+  document.getElementById('stock-count').textContent = d.length + ' vehículos';
+  document.getElementById('stock-tbody').innerHTML = d.map(r => {
+    const orig = r.origen === 'CONSIG' ? '<span class="tag tag-c">CONSIG</span>' : r.origen === 'PP' ? '<span class="tag" style="background:#7c3f00;color:#ffa94d">PP</span>' : '<span class="tag tag-p">PROPIO</span>';
+    const dias = diasDesde(r.fecha_ingreso);
+    return `<tr onclick="editVeh(${r.id})">
+      <td class="neu">${r.id}</td>
+      <td><strong>${r.marca}</strong> ${String(r.modelo).slice(0, 22)}</td>
+      <td>${r.anio || '—'}</td>
+      <td>${r.patente || '—'}</td>
+      <td class="neu">${(r.kms || 0).toLocaleString('es-CL')}</td>
+      <td>${orig}</td>
+      <td>${r.proveedor_nom || '—'}</td>
+      <td>${fM(r.precio_toma || 0)}</td>
+      <td>${fM(r.precio_lista || 0)}</td>
+      <td style="color:${stockColor(r.fecha_ingreso)};font-weight:bold">${dias !== null ? dias + 'd' : '—'}</td>
+      <td style="color:#58a6ff">${r.ejecutivo || '—'}</td>
+      <td onclick="event.stopPropagation()">
+        <button class="btn btn-outline btn-sm" onclick="editVeh(${r.id})" style="margin-right:4px">Editar</button>
+        <button class="btn btn-danger" onclick="delVeh(${r.id})">Eliminar</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="12" style="text-align:center;color:var(--text2);padding:20px">Sin vehículos en stock</td></tr>';
+}
+
+async function delVeh(id) {
+  if (!confirm('¿Eliminar este vehículo del stock?')) return;
+  await gasPost('delete', 'Vehiculos', null, id);
+  toast('Vehículo eliminado'); refreshStock();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// MODAL EDITAR VEHÍCULO
+// ══════════════════════════════════════════════════════════════════════════
+function editVeh(id) {
+  const r = STOCK.find(v => v.id == id);
+  if (!r) return;
+  editingVehId = id;
+  document.getElementById('modal-veh-content').innerHTML = `
+    <div class="form-group"><label>Marca</label><input id="mv-marca" value="${r.marca || ''}"></div>
+    <div class="form-group w2"><label>Modelo</label><input id="mv-modelo" value="${r.modelo || ''}"></div>
+    <div class="form-group"><label>Año</label><input id="mv-anio" type="number" value="${r.anio || ''}"></div>
+    <div class="form-group"><label>Color</label><input id="mv-color" value="${r.color || ''}"></div>
+    <div class="form-group"><label>Kms</label><input id="mv-kms" type="number" value="${r.kms || 0}"></div>
+    <div class="form-group"><label>Patente</label><input id="mv-patente" value="${r.patente || ''}"></div>
+    <div class="form-group"><label>Adquirido</label>
+      <select id="mv-origen">
+        <option ${r.origen === 'CONSIG' ? 'selected' : ''} value="CONSIG">Consignación</option>
+        <option ${r.origen === 'PROPIO' ? 'selected' : ''} value="PROPIO">Propio</option>
+        <option ${r.origen === 'PP' ? 'selected' : ''} value="PP">Parte de Pago</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Proveedor</label><input id="mv-pnom" value="${r.proveedor_nom || ''}"></div>
+    <div class="form-group"><label>RUT proveedor</label><input id="mv-prut" value="${r.proveedor_rut || ''}"></div>
+    <div class="form-group"><label>Tel proveedor</label><input id="mv-ptel" value="${r.proveedor_tel || ''}"></div>
+    <div class="form-group"><label>P. Toma ($)</label><input id="mv-ptoma" type="number" value="${r.precio_toma || 0}"></div>
+    <div class="form-group"><label>P. Lista ($)</label><input id="mv-plista" type="number" value="${r.precio_lista || 0}"></div>
+    <div class="form-group"><label>Gastos ($)</label><input id="mv-gastos" type="number" value="${r.gastos || 0}"></div>
+    <div class="form-group"><label>Fecha ingreso</label><input id="mv-fecha" type="date" value="${String(r.fecha_ingreso || '').slice(0, 10)}"></div>
+    <div class="form-group full" style="flex-direction:row;gap:24px;align-items:center;flex-wrap:wrap">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mv-doc-rtv" ${r.doc_rtv ? 'checked' : ''}> Revisión técnica vigente</label>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mv-doc-soap" ${r.doc_soap ? 'checked' : ''}> SOAP vigente</label>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mv-doc-patente" ${r.doc_patente ? 'checked' : ''}> Patente al día</label>
+    </div>
+    <div class="form-group full"><label>Notas</label><textarea id="mv-notas">${r.notas || ''}</textarea></div>
+  `;
+  document.getElementById('modal-veh').classList.add('open');
+}
+
+async function saveVeh() {
+  const data = {
+    marca: document.getElementById('mv-marca').value,
+    modelo: document.getElementById('mv-modelo').value,
+    anio: document.getElementById('mv-anio').value,
+    color: document.getElementById('mv-color').value,
+    kms: document.getElementById('mv-kms').value,
+    patente: document.getElementById('mv-patente').value,
+    origen: document.getElementById('mv-origen').value,
+    proveedor_nom: document.getElementById('mv-pnom').value,
+    proveedor_rut: document.getElementById('mv-prut').value,
+    proveedor_tel: document.getElementById('mv-ptel').value,
+    precio_toma: document.getElementById('mv-ptoma').value,
+    precio_lista: document.getElementById('mv-plista').value,
+    gastos: document.getElementById('mv-gastos').value,
+    fecha_ingreso: document.getElementById('mv-fecha').value,
+    notas: document.getElementById('mv-notas').value,
+    doc_rtv: document.getElementById('mv-doc-rtv').checked ? 1 : 0,
+    doc_soap: document.getElementById('mv-doc-soap').checked ? 1 : 0,
+    doc_patente: document.getElementById('mv-doc-patente').checked ? 1 : 0,
+  };
+  await gasPost('update', 'Vehiculos', data, editingVehId);
+  closeModal('modal-veh'); toast('Vehículo actualizado'); refreshStock();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ══════════════════════════════════════════════════════════════════════════
+// INGRESO
+// ══════════════════════════════════════════════════════════════════════════
+function toggleProveedor() {
+  const show = document.getElementById('i-origen').value === 'CONSIG';
+  ['grp-pnom', 'grp-prut', 'grp-ptel'].forEach(id => {
+    document.getElementById(id).style.display = show ? '' : 'none';
+  });
+}
+
+function calcIngreso() {
+  const lista  = parseFloat(document.getElementById('i-plista').value) || 0;
+  const toma   = parseFloat(document.getElementById('i-ptoma').value) || 0;
+  const gasto  = parseFloat(document.getElementById('i-gastos').value) || 0;
+  if (!lista && !toma) { document.getElementById('calc-ingreso').style.display = 'none'; return; }
+  const margen = lista - toma - gasto;
+  document.getElementById('calc-ingreso').style.display = 'grid';
+  document.getElementById('ci-lista').textContent  = fN(lista);
+  document.getElementById('ci-toma').textContent   = '-' + fN(toma);
+  document.getElementById('ci-gastos').textContent = '-' + fN(gasto);
+  const mel = document.getElementById('ci-margen');
+  mel.textContent = fN(margen);
+  mel.className   = margen >= 0 ? 'pos' : 'neg';
+}
+
+async function submitIngreso(e) {
+  e.preventDefault();
+  const today = new Date().toISOString().slice(0, 10);
+  const data  = {
+    id:            genId(),
+    marca:         document.getElementById('i-marca').value,
+    modelo:        document.getElementById('i-modelo').value,
+    anio:          document.getElementById('i-anio').value || null,
+    color:         document.getElementById('i-color').value,
+    kms:           document.getElementById('i-kms').value || 0,
+    patente:       document.getElementById('i-patente').value,
+    origen:        document.getElementById('i-origen').value,
+    ejecutivo:     document.getElementById('i-ejec').value,
+    proveedor_nom: document.getElementById('i-pnom').value,
+    proveedor_rut: document.getElementById('i-prut').value,
+    proveedor_tel: document.getElementById('i-ptel').value,
+    precio_toma:   document.getElementById('i-ptoma').value || 0,
+    precio_lista:  document.getElementById('i-plista').value || 0,
+    gastos:        document.getElementById('i-gastos').value || 0,
+    fecha_ingreso: document.getElementById('i-fecha').value || today,
+    tipo:          document.getElementById('i-tipo').value || 'Auto',
+    chassis:       document.getElementById('i-chassis').value || '',
+    motor:         document.getElementById('i-motor').value || '',
+    notas:         document.getElementById('i-notas').value,
+    como_llego:    document.getElementById('i-como').value,
+    doc_rtv:       document.getElementById('i-doc-rtv').checked ? 1 : 0,
+    doc_soap:      document.getElementById('i-doc-soap').checked ? 1 : 0,
+    doc_patente:   document.getElementById('i-doc-patente').checked ? 1 : 0,
+    estado:        'STOCK',
+    fecha_venta:   '',
+  };
+  await gasPost('add', 'Vehiculos', data);
+  toast('✓ Vehículo ingresado'); resetIngreso(); goTo('stock');
+}
+
+function resetIngreso() {
+  document.getElementById('form-ingreso').reset();
+  document.getElementById('calc-ingreso').style.display = 'none';
+  toggleProveedor();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// NOTA DE VENTA
+// ══════════════════════════════════════════════════════════════════════════
+async function loadStockSelect() {
+  if (!STOCK.length) {
+    const all = await gasGet('getVehiculos');
+    STOCK = Array.isArray(all) ? all.filter(v => v.estado === 'STOCK') : [];
+  }
+  const sel = document.getElementById('v-vehiculo');
+  sel.innerHTML = '<option value="">— Seleccionar vehículo —</option>' +
+    STOCK.map(v => `<option value="${v.id}"
+      data-toma="${v.precio_toma || 0}" data-gastos="${v.gastos || 0}" data-lista="${v.precio_lista || 0}"
+      data-marca="${v.marca || ''}" data-modelo="${v.modelo || ''}" data-patente="${v.patente || ''}"
+      data-origen="${v.origen || ''}" data-anio="${v.anio || ''}" data-color="${v.color || ''}"
+      data-kms="${v.kms || 0}" data-chassis="${v.chassis || ''}" data-motor="${v.motor || ''}"
+      data-tipo="${v.tipo || 'Auto'}">
+      ${v.id} | ${v.marca} ${v.modelo} ${v.anio || ''} | ${v.patente || ''} | ${fM(v.precio_lista || 0)}
+    </option>`).join('');
+  await loadEjecutivos();
+  document.getElementById('v-fecha').value = new Date().toISOString().slice(0, 10);
+}
+
+function onVehiculoSelect() {
+  const sel = document.getElementById('v-vehiculo');
+  const opt = sel.selectedOptions[0];
+  if (!opt || !opt.value) { document.getElementById('veh-detail').style.display = 'none'; return; }
+  const toma   = parseFloat(opt.dataset.toma) || 0;
+  const gastos = parseFloat(opt.dataset.gastos) || 0;
+  const lista  = parseFloat(opt.dataset.lista) || 0;
+  document.getElementById('veh-detail').style.display = 'grid';
+  document.getElementById('veh-detail').innerHTML = `
+    <div><span style="color:var(--text2)">P. Toma</span><br><strong>${fN(toma)}</strong></div>
+    <div><span style="color:var(--text2)">Gastos</span><br><strong>${fN(gastos)}</strong></div>
+    <div><span style="color:var(--text2)">P. Lista</span><br><strong>${fN(lista)}</strong></div>
+    <div><span style="color:var(--text2)">Margen bruto</span><br><strong class="${lista-toma-gastos>=0?'pos':'neg'}">${fN(lista-toma-gastos)}</strong></div>
+  `;
+  document.getElementById('v-pv').value = lista || '';
+  calcVenta();
+}
+
+function calcVenta() {
+  const sel  = document.getElementById('v-vehiculo');
+  const opt  = sel.selectedOptions[0];
+  const pv   = parseFloat(document.getElementById('v-pv').value) || 0;
+  const desc = parseFloat(document.getElementById('v-desc').value) || 0;
+  const toma = parseFloat(opt?.dataset?.toma) || 0;
+  const gast = parseFloat(opt?.dataset?.gastos) || 0;
+  const gtransf   = parseFloat(document.getElementById('v-gtransf').value) || 0;
+  const quienPaga = document.querySelector('input[name="quien-transf"]:checked')?.value || 'CLIENTE';
+  if (!pv) { document.getElementById('calc-venta').style.display = 'none'; return; }
+  const transfEnMargen = quienPaga === 'AGD' ? gtransf : 0;
+  const contrib = pv - desc - toma - gast - transfEnMargen;
+  document.getElementById('calc-venta').style.display = 'grid';
+  document.getElementById('cv-pv').textContent     = fN(pv);
+  document.getElementById('cv-desc').textContent   = desc ? '-' + fN(desc) : '$0';
+  document.getElementById('cv-toma').textContent   = '-' + fN(toma);
+  document.getElementById('cv-gastos').textContent = '-' + fN(gast);
+  const tRow = document.getElementById('cv-transf-row');
+  if (gtransf > 0) {
+    tRow.style.display = '';
+    document.getElementById('cv-transf-lbl').textContent = quienPaga === 'AGD' ? 'Transferencia (AGD absorbe)' : 'Transferencia (cliente paga)';
+    document.getElementById('cv-transf').textContent = (quienPaga === 'AGD' ? '-' : '') + fN(gtransf);
+    document.getElementById('cv-transf').className = quienPaga === 'AGD' ? 'neg' : 'neu';
+  } else { tRow.style.display = 'none'; }
+  const cel = document.getElementById('cv-contrib');
+  cel.textContent = fN(contrib);
+  cel.className   = contrib >= 0 ? 'pos' : 'neg';
+}
+
+async function submitVenta(e) {
+  e.preventDefault();
+  const sel   = document.getElementById('v-vehiculo');
+  const opt   = sel.selectedOptions[0];
+  const vehiculo_id = sel.value;
+  if (!vehiculo_id) return toast('Selecciona un vehículo', 'err');
+
+  const pv         = parseFloat(document.getElementById('v-pv').value) || 0;
+  const desc       = parseFloat(document.getElementById('v-desc').value) || 0;
+  const toma       = parseFloat(opt.dataset.toma) || 0;
+  const gast       = parseFloat(opt.dataset.gastos) || 0;
+  const gtransf    = parseFloat(document.getElementById('v-gtransf').value) || 0;
+  const quienPaga  = document.querySelector('input[name="quien-transf"]:checked')?.value || 'CLIENTE';
+  const transfEnMargen = quienPaga === 'AGD' ? gtransf : 0;
+  const contribucion   = pv - desc - toma - gast - transfEnMargen;
+  const fecha_venta    = document.getElementById('v-fecha').value || new Date().toISOString().slice(0, 10);
+  const numero = Math.max(0, ...VENTAS.map(v => parseInt(v.numero) || 0)) + 1;
+  const ventaId = genId();
+
+  const ventaData = {
+    id:              ventaId,
+    numero,
+    vehiculo_id,
+    marca:           opt.dataset.marca || '',
+    modelo:          opt.dataset.modelo || '',
+    patente:         opt.dataset.patente || '',
+    origen:          opt.dataset.origen || '',
+    anio:            opt.dataset.anio || '',
+    color:           opt.dataset.color || '',
+    kms:             opt.dataset.kms || 0,
+    chassis:         opt.dataset.chassis || '',
+    motor:           opt.dataset.motor || '',
+    tipo:            opt.dataset.tipo || 'Auto',
+    precio_lista:    opt.dataset.lista || 0,
+    precio_toma_vh:  toma,
+    gastos_vh:       gast,
+    cliente_nom:     document.getElementById('v-cnom').value,
+    cliente_rut:     document.getElementById('v-crut').value,
+    cliente_tel:     document.getElementById('v-ctel').value,
+    cliente_email:   document.getElementById('v-cemail').value,
+    cliente_dir:     document.getElementById('v-cdir').value || '',
+    cliente_ciudad:  document.getElementById('v-cciudad').value || '',
+    precio_venta:    pv,
+    descuento:       desc,
+    contribucion,
+    fecha_venta,
+    ejecutivo:       document.getElementById('v-ejec').value,
+    notas:           document.getElementById('v-notas').value,
+    gastos_transf:   gtransf,
+    quien_paga_transf: quienPaga,
+    pagos_json:      JSON.stringify(pagosRows),
+  };
+
+  await gasPost('add', 'Ventas', ventaData);
+  await gasPost('update', 'Vehiculos', { estado: 'VENDIDO', fecha_venta }, vehiculo_id);
+  toast('✓ Venta registrada — Contribución: ' + fN(contribucion));
+  resetVenta(); goTo('historial');
+}
+
+function resetVenta() {
+  document.getElementById('form-venta').reset();
+  document.getElementById('veh-detail').style.display = 'none';
+  document.getElementById('calc-venta').style.display = 'none';
+  document.getElementById('v-fecha').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('v-gtransf').value = '0';
+  document.getElementById('v-transf-cliente').checked = true;
+  pagosRows = [];
+  renderPagosTable();
+  loadStockSelect();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// HISTORIAL
+// ══════════════════════════════════════════════════════════════════════════
+async function refreshHistorial() {
+  const raw = await gasGet('getVentas');
+  VENTAS = Array.isArray(raw)
+    ? raw.map(v => ({ ...v, pagos: v.pagos_json ? JSON.parse(v.pagos_json) : [] }))
+    : [];
+  poblarFiltrosMes(); renderHistorial(); loadStats();
+}
+
+function poblarFiltrosMes() {
+  const NAMES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+                 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const años  = [...new Set(VENTAS.map(r => (r.fecha_venta || '').slice(0, 4)).filter(Boolean))].sort();
+  const meses = [...new Set(VENTAS.map(r => r.fecha_venta ? parseInt(r.fecha_venta.slice(5, 7)) : null).filter(Boolean))].sort((a, b) => a - b);
+  const selMes = document.getElementById('h-mes');
+  const selAño = document.getElementById('h-año');
+  const prevMes = selMes.value, prevAño = selAño.value;
+  selMes.innerHTML = '<option value="">Todos los meses</option>' + meses.map(m => `<option value="${m}">${NAMES[m]}</option>`).join('');
+  selAño.innerHTML = '<option value="">Todos los años</option>' + años.map(a => `<option value="${a}">${a}</option>`).join('');
+  if (prevMes) selMes.value = prevMes;
+  if (prevAño) selAño.value = prevAño;
+}
+
+function renderHistorial() {
+  const NAMES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+                 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const q   = document.getElementById('h-q').value.toLowerCase();
+  const fe  = document.getElementById('h-ejec').value;
+  const fo  = document.getElementById('h-orig').value;
+  const fme = document.getElementById('h-mes').value;
+  const fan = document.getElementById('h-año').value;
+  let d = VENTAS.filter(r => {
+    const txt  = ((r.cliente_nom || '') + ' ' + (r.marca || '') + ' ' + (r.modelo || '') + ' ' + (r.patente || '')).toLowerCase();
+    const fv   = r.fecha_venta || '';
+    const rMes = fv ? String(parseInt(fv.slice(5, 7))) : '';
+    const rAño = fv ? fv.slice(0, 4) : '';
+    return (!q || txt.includes(q)) && (!fe || r.ejecutivo === fe) && (!fo || r.origen === fo)
+        && (!fme || rMes === fme) && (!fan || rAño === fan);
+  });
+  const n   = d.length;
+  const fac = d.reduce((s, r) => s + (parseFloat(r.precio_venta) || 0), 0);
+  const con = d.reduce((s, r) => s + (parseFloat(r.contribucion) || 0), 0);
+  const mg  = fac > 0 ? con / fac * 100 : 0;
+  const periodo = fme && fan ? NAMES[parseInt(fme)] + ' ' + fan : fan ? 'Año ' + fan : fme ? NAMES[parseInt(fme)] : 'Total acumulado';
+  document.getElementById('h-kpi-row').innerHTML = n === 0 ? '' : `
+    <div class="kpi-mini"><div class="kpi-mini-label">Período</div><div class="kpi-mini-val" style="font-size:14px;color:var(--text2)">${periodo}</div></div>
+    <div class="kpi-mini"><div class="kpi-mini-label">Unidades vendidas</div><div class="kpi-mini-val" style="color:var(--blue)">${n}</div></div>
+    <div class="kpi-mini"><div class="kpi-mini-label">Facturación</div><div class="kpi-mini-val" style="color:var(--green);font-size:16px">${fM(fac)}</div></div>
+    <div class="kpi-mini"><div class="kpi-mini-label">Contribución</div><div class="kpi-mini-val" style="color:var(--purple);font-size:16px">${fM(con)}</div></div>
+    <div class="kpi-mini"><div class="kpi-mini-label">Margen %</div><div class="kpi-mini-val" style="color:${mg<0?'var(--red)':mg<5?'var(--text2)':'var(--green)'}">${mg.toFixed(1)}%</div></div>
+  `;
+  document.getElementById('h-count').textContent = d.length + ' registros';
+  document.getElementById('h-tbody').innerHTML = d.map(r => {
+    const pv   = parseFloat(r.precio_venta) || 0;
+    const desc = parseFloat(r.descuento) || 0;
+    const c    = parseFloat(r.contribucion) || 0;
+    const mg   = pv > 0 ? c / pv * 100 : 0;
+    const ot   = r.origen === 'CONSIG' ? '<span class="tag tag-c">CONSIG</span>' : '<span class="tag tag-p">PROPIO</span>';
+    const cc   = c < 0 ? 'neg' : c === 0 ? 'neu' : 'pos';
+    const pagos = r.pagos || [];
+    return `<tr>
+      <td class="neu">${r.numero ? 'NV-' + String(r.numero).padStart(4, '0') : r.id}</td>
+      <td>${fD(r.fecha_venta)}</td>
+      <td><strong>${r.marca || '—'}</strong> ${String(r.modelo || '').slice(0, 18)}</td>
+      <td class="neu">${r.patente || '—'}</td>
+      <td>${r.cliente_nom || '—'}</td>
+      <td>${ot}</td>
+      <td><strong>${fM(pv)}</strong></td>
+      <td class="neg">${desc ? '-' + fM(desc) : '—'}</td>
+      <td class="${cc}"><strong>${fM(c)}</strong></td>
+      <td class="${mg<0?'neg':mg<5?'neu':'pos'}">${mg.toFixed(1)}%</td>
+      <td class="neu">${pagos.length ? pagos.map(p => p.forma).filter(Boolean).join(' / ') : '—'}</td>
+      <td style="color:#58a6ff;font-weight:600">${r.ejecutivo || '—'}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();printNota(${r.id})" title="Imprimir nota">🖨️</button></td>
+      <td><button class="btn btn-danger" onclick="delVenta(${r.id})">✕</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="14" style="text-align:center;color:var(--text2);padding:20px">Sin ventas registradas</td></tr>';
+}
+
+async function delVenta(id) {
+  if (!confirm('¿Anular esta venta? El vehículo volverá al stock.')) return;
+  const venta = VENTAS.find(v => String(v.id) === String(id));
+  await gasPost('delete', 'Ventas', null, id);
+  if (venta?.vehiculo_id) {
+    await gasPost('update', 'Vehiculos', { estado: 'STOCK', fecha_venta: '' }, venta.vehiculo_id);
+  }
+  toast('Venta anulada — vehículo vuelto al stock'); refreshHistorial(); loadStats();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// IMPRIMIR NOTA DE VENTA (client-side)
+// ══════════════════════════════════════════════════════════════════════════
+function printNota(id) {
+  const v = VENTAS.find(r => String(r.id) === String(id));
+  if (!v) return toast('Venta no encontrada', 'err');
+  const pagos = v.pagos || [];
+  const totalPagos = pagos.reduce((s, p) => s + (parseFloat(p.monto) || 0), 0);
+  const MESES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+                 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  let fechaDisplay = '';
+  if (v.fecha_venta) {
+    try {
+      const d = new Date(v.fecha_venta + 'T12:00:00');
+      fechaDisplay = `${String(d.getDate()).padStart(2,'0')} - ${MESES[d.getMonth()+1]} - ${d.getFullYear()}`;
+    } catch(e) { fechaDisplay = v.fecha_venta; }
+  }
+  const now    = new Date();
+  const impreso = `cristobal soler - ${now.toLocaleDateString('es-CL')} - ${now.toLocaleTimeString('es-CL')} - iD${id}`;
+  const ejecObj = EJECUTIVOS.find(e => e.codigo === v.ejecutivo);
+  const ejecNom = ejecObj ? ejecObj.nombre : (v.ejecutivo || '');
+  const clp     = val => val ? '$' + Math.round(parseFloat(val)).toLocaleString('es-CL') : '';
+  const ppPago  = pagos.find(p => p.forma === 'Parte de Pago' && p.pp_marca);
+
+  const html = `<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><title>Nota de Venta ${id}</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:Arial,sans-serif;font-size:11px;color:#000;background:#f0f0f0;}
+@media print{body{background:#fff;font-size:10px;}.no-print{display:none!important;}.page{box-shadow:none;margin:0;padding:12mm 14mm;}}
+.page{width:210mm;min-height:297mm;margin:10px auto;padding:14mm 15mm;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.2);}
+.header{text-align:center;position:relative;margin-bottom:8px;}
+.header h1{font-size:20px;font-weight:900;letter-spacing:3px;}
+.header .sub{font-size:12px;margin-top:2px;}
+.header .id-box{position:absolute;top:0;right:0;text-align:right;font-size:10px;line-height:1.6;}
+.sep{border:none;border-top:2px solid #000;margin:6px 0 8px;}
+.sec{border:1px solid #000;margin-bottom:7px;}
+.sec-head{display:flex;align-items:stretch;}
+.sec-label{background:#d0d0d0;padding:3px 8px;font-weight:700;font-size:10px;border-right:1px solid #000;writing-mode:horizontal-tb;white-space:nowrap;display:flex;align-items:center;}
+.sec-body{padding:7px 10px;flex:1;}
+.row{display:flex;gap:16px;margin-bottom:4px;align-items:baseline;flex-wrap:wrap;}
+.val{border-bottom:1px solid #555;display:inline-block;min-width:140px;padding:0 3px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;border:1px solid #000;margin-bottom:7px;}
+.col{padding:7px 10px;}
+.col:first-child{border-right:1px solid #000;}
+.col-head{font-weight:700;font-size:10px;background:#d0d0d0;padding:3px 8px;border-bottom:1px solid #000;margin:-7px -10px 7px;}
+.crow{margin-bottom:4px;}
+table{width:100%;border-collapse:collapse;font-size:10px;}
+th{background:#d0d0d0;border:1px solid #000;padding:3px 5px;text-align:center;font-size:9px;}
+td{border:1px solid #000;padding:3px 5px;}
+.sigs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:40px;margin-top:50px;margin-bottom:12px;}
+.sig{text-align:center;}
+.sig-line{border-top:1px solid #000;padding-top:4px;margin-top:38px;font-size:10px;}
+.legal{font-size:8.5px;line-height:1.45;margin-top:10px;}
+.legal p{margin-bottom:2px;}
+.footer-print{text-align:right;font-size:8px;color:#555;margin-top:8px;}
+.print-btn{position:fixed;top:16px;right:16px;background:#1a73e8;color:#fff;border:none;padding:9px 18px;border-radius:6px;cursor:pointer;font-size:13px;}
+</style></head><body>
+<button class="print-btn no-print" onclick="window.print()">🖨️ Imprimir / PDF</button>
+<div class="page">
+  <div class="header">
+    <h1>NOTA DE VENTA</h1>
+    <div class="sub">Patente: &nbsp;<strong>${(v.patente || '—').toUpperCase()}</strong></div>
+    <div class="id-box">Id: ${id}<br>Santiago, ${fechaDisplay}</div>
+  </div>
+  <hr class="sep">
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-label">Cliente</div>
+      <div class="sec-body">
+        <div class="row"><span>Rut:</span><span class="val" style="min-width:80px">${v.cliente_rut || ''}</span>&nbsp;&nbsp;<span>Nombre:</span><span class="val" style="min-width:280px">${v.cliente_nom || ''}</span></div>
+        <div class="row"><span>Dirección:</span><span class="val" style="min-width:380px">${v.cliente_dir || ''}</span></div>
+        <div class="row"><span>Comuna:</span><span class="val" style="min-width:150px">${v.cliente_ciudad || ''}</span>&nbsp;&nbsp;<span>Ciudad:</span><span class="val" style="min-width:150px">${v.cliente_ciudad || ''}</span></div>
+        <div class="row"><span>Cel:</span><span class="val" style="min-width:120px">${v.cliente_tel || ''}</span>&nbsp;<span>email:</span><span class="val" style="min-width:180px">${v.cliente_email || ''}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="col-head">Vehículo</div>
+      <div class="crow" style="color:#555;font-size:10px;">${v.tipo || 'Auto'} / Usado / ${v.anio || ''} / ${v.color || ''}</div>
+      <div class="crow">Marca: <strong>${v.marca || ''}</strong></div>
+      <div class="crow">Modelo: <strong>${v.modelo || ''}</strong></div>
+      <div class="crow">Patente: <strong>${(v.patente || '').toUpperCase()}</strong></div>
+      <div class="crow">Chassis: <span class="val" style="min-width:130px">${v.chassis || ''}</span></div>
+      <div class="crow">Motor: <span class="val" style="min-width:80px">${v.motor || ''}</span>&nbsp; KM: <strong>${(parseInt(v.kms)||0).toLocaleString('es-CL')}</strong></div>
+    </div>
+    <div class="col">
+      <div class="col-head">Venta</div>
+      <div class="crow">Fecha: <strong>${fechaDisplay}</strong></div>
+      <div class="crow">Vendedor: <span class="val" style="min-width:190px">${ejecNom}</span></div>
+      <div class="crow">Precio Lista: &nbsp; <strong>${clp(v.precio_lista)}</strong></div>
+      <div class="crow">Descuento: &nbsp;&nbsp;&nbsp;&nbsp; <span class="val" style="min-width:80px">${v.descuento ? clp(v.descuento) : ''}</span></div>
+      <div class="crow">Precio Venta: &nbsp;&nbsp; <span class="val" style="min-width:80px">${clp(v.precio_venta)}</span></div>
+      ${v.gastos_transf && parseFloat(v.gastos_transf) > 0 ? `
+      <div class="crow" style="margin-top:4px;padding-top:4px;border-top:1px dashed #ccc">
+        Gastos Transferencia: <strong>${clp(v.gastos_transf)}</strong>
+        <span style="font-size:9px;background:${v.quien_paga_transf==='AGD'?'#ffe0e0':'#e0ffe0'};padding:1px 5px;border-radius:3px">
+          ${v.quien_paga_transf === 'AGD' ? 'AGD absorbe' : 'Cliente paga'}
+        </span>
+      </div>
+      ${v.quien_paga_transf === 'CLIENTE' ? `<div class="crow"><strong>Total a transferir: ${clp(parseFloat(v.precio_venta||0)+parseFloat(v.gastos_transf||0))}</strong></div>` : ''}
+      ` : ''}
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-label">Observaciones</div>
+      <div class="sec-body" style="min-height:35px">${v.notas || ''}</div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-label">Forma<br>de Pago</div>
+      <div class="sec-body" style="padding:0">
+        <table>
+          <thead><tr><th style="width:32px">Pago</th><th>Forma Pago</th><th style="width:90px">Monto</th><th style="width:65px">Nº Doc.</th><th style="width:75px">Fecha</th><th>Banco</th><th>Observaciones</th></tr></thead>
+          <tbody>
+            ${pagos.length ? pagos.map((p, i) => `<tr><td style="text-align:center">${i+1}</td><td>${p.forma||''}</td><td style="text-align:right">${p.monto?clp(p.monto):''}</td><td>${p.nro_doc||''}</td><td>${p.fecha||''}</td><td>${p.banco||''}</td><td>${p.obs||''}</td></tr>`).join('') : '<tr><td colspan="7" style="height:22px"></td></tr>'}
+          </tbody>
+          <tfoot><tr><td colspan="2" style="text-align:right;font-weight:700">Total</td><td style="text-align:right;font-weight:700">${totalPagos ? clp(totalPagos) : ''}</td><td colspan="4"></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-label">Vehículos<br>P.P.</div>
+      <div class="sec-body" style="padding:0">
+        <table>
+          <thead><tr><th>Marca</th><th>Modelo</th><th>Año</th><th>Tipo</th><th>Color</th><th>Kms</th><th>Patente</th><th>Valor Toma</th></tr></thead>
+          <tbody>
+            ${ppPago ? `<tr><td>${ppPago.pp_marca||''}</td><td>${ppPago.pp_modelo||''}</td><td>${ppPago.pp_anio||''}</td><td>${ppPago.pp_tipo||''}</td><td>${ppPago.pp_color||''}</td><td>${ppPago.pp_kms||''}</td><td><strong>${(ppPago.pp_patente||'').toUpperCase()}</strong></td><td><strong>${clp(ppPago.monto)}</strong></td></tr>` : '<tr><td colspan="8" style="height:22px"></td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="sigs">
+    <div class="sig"><div class="sig-line">Vendedor</div></div>
+    <div class="sig"><div class="sig-line">Cliente</div></div>
+    <div class="sig"><div class="sig-line">Jefe Local</div></div>
+  </div>
+  <div class="legal">
+    <p><strong>Vehículo sin Garantía</strong></p>
+    <p>Esta solicitud de venta queda sujeta a la confirmación del vendedor y/o a la aprobación del crédito por parte del banco.</p>
+    <p>El comprador acepta el vehículo de ocasión en las condiciones que se encuentra y su entera satisfacción, sin derecho a reclamos posteriores.</p>
+    <p>Una vez firmada la nota de venta, no se hara devoluciones de dinero.</p>
+    <p>Los gastos producidos por el uso de vias exclusivas (TAG) son de completo cargo del comprador a partir de la fecha y hora indicada en la nota de venta.</p>
+  </div>
+  <div class="footer-print">Impreso por: ${impreso}</div>
+</div>
+</body></html>`;
+
+  const win = window.open('', '_blank');
+  win.document.write(html);
+  win.document.close();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// DASHBOARD (client-side, sin iframe)
+// ══════════════════════════════════════════════════════════════════════════
+function renderDash() {
+  const pg = document.getElementById('page-dash');
+  pg.style.cssText = '';
+  const NAMES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+                 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const byMes = {};
+  VENTAS.forEach(v => {
+    const key = (v.fecha_venta || '').slice(0, 7);
+    if (!key) return;
+    if (!byMes[key]) byMes[key] = { n: 0, fac: 0, cont: 0 };
+    byMes[key].n++;
+    byMes[key].fac  += parseFloat(v.precio_venta) || 0;
+    byMes[key].cont += parseFloat(v.contribucion) || 0;
+  });
+  const byEjec = {};
+  VENTAS.forEach(v => {
+    const key = v.ejecutivo || '—';
+    if (!byEjec[key]) byEjec[key] = { n: 0, cont: 0 };
+    byEjec[key].n++;
+    byEjec[key].cont += parseFloat(v.contribucion) || 0;
+  });
+  const sortedMes = Object.keys(byMes).sort().reverse();
+  const rowsMes = sortedMes.map(k => {
+    const [y, m] = k.split('-');
+    const d = byMes[k];
+    const mg = d.fac > 0 ? (d.cont / d.fac * 100).toFixed(1) + '%' : '—';
+    return `<tr>
+      <td>${NAMES[parseInt(m)] || m} ${y}</td>
+      <td style="text-align:center">${d.n}</td>
+      <td class="pos">${fM(d.fac)}</td>
+      <td class="pos">${fM(d.cont)}</td>
+      <td>${mg}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:16px">Sin datos de ventas</td></tr>';
+
+  const sortedEjec = Object.entries(byEjec).sort((a, b) => b[1].cont - a[1].cont);
+  const rowsEjec = sortedEjec.map(([ejec, d]) =>
+    `<tr><td>${ejec}</td><td style="text-align:center">${d.n}</td><td class="pos">${fM(d.cont)}</td></tr>`
+  ).join('') || '<tr><td colspan="3" style="text-align:center;color:var(--text2);padding:16px">Sin datos</td></tr>';
+
+  pg.innerHTML = `
+    <div style="padding:20px;max-width:1200px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start">
+      <div class="card">
+        <div class="card-title">Ventas por Mes</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Mes</th><th>Unidades</th><th>Facturación</th><th>Contribución</th><th>Margen %</th></tr></thead>
+            <tbody>${rowsMes}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Ranking Ejecutivos</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Ejecutivo</th><th>Unidades</th><th>Contribución</th></tr></thead>
+            <tbody>${rowsEjec}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// TABLA DE PAGOS DINÁMICA
+// ══════════════════════════════════════════════════════════════════════════
+let pagosRows = [];
+const FORMAS_PAGO = ['Transferencia', 'Tarjeta Crédito', 'Tarjeta Débito', 'Efectivo', 'Cheque', 'Financiamiento', 'Reparaciones', 'Parte de Pago'];
+
+function addPagoRow() {
+  pagosRows.push({ forma: '', monto: '', nro_doc: '', fecha: '', banco: '', obs: '' });
+  renderPagosTable();
+}
+
+function removePagoRow(i) { pagosRows.splice(i, 1); renderPagosTable(); }
+
+function updatePagoField(i, field, val) {
+  pagosRows[i][field] = val;
+  if (field === 'monto') updatePagosTotal();
+  if (field === 'forma') renderPagosTable();
+}
+
+function updatePagosTotal() {
+  const total = pagosRows.reduce((s, p) => s + (parseFloat(p.monto) || 0), 0);
+  document.getElementById('pagos-total').textContent = '$' + total.toLocaleString('es-CL');
+}
+
+function renderPagosTable() {
+  const IS = "background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:4px;width:100%";
+  let html = '';
+  pagosRows.forEach((p, i) => {
+    const opts = '<option value="">— Seleccionar —</option>' +
+      FORMAS_PAGO.map(f => `<option value="${f}"${p.forma===f?' selected':''}>${f}</option>`).join('');
+    html += `<tr>
+      <td style="text-align:center;padding:4px">${i+1}</td>
+      <td style="padding:2px"><select style="${IS}" onchange="updatePagoField(${i},'forma',this.value)">${opts}</select></td>
+      <td style="padding:2px"><input type="number" value="${p.monto||''}" style="${IS};text-align:right" oninput="updatePagoField(${i},'monto',this.value)"></td>
+      <td style="padding:2px"><input value="${p.nro_doc||''}" style="${IS}" oninput="updatePagoField(${i},'nro_doc',this.value)"></td>
+      <td style="padding:2px"><input type="date" value="${p.fecha||''}" style="${IS}" onchange="updatePagoField(${i},'fecha',this.value)"></td>
+      <td style="padding:2px"><input value="${p.banco||''}" style="${IS}" oninput="updatePagoField(${i},'banco',this.value)"></td>
+      <td style="padding:2px"><input value="${p.obs||''}" style="${IS}" oninput="updatePagoField(${i},'obs',this.value)"></td>
+      <td style="text-align:center;padding:2px"><button type="button" onclick="removePagoRow(${i})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px">✕</button></td>
+    </tr>`;
+    if (p.forma === 'Parte de Pago') {
+      html += `<tr style="background:rgba(255,169,77,0.06)">
+        <td style="padding:2px"></td>
+        <td colspan="7" style="padding:6px 4px">
+          <div style="font-size:10px;color:#ffa94d;margin-bottom:4px;font-weight:600">Datos del vehículo en parte de pago</div>
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">
+            <div><div style="font-size:10px;color:var(--text2);margin-bottom:2px">Marca</div><input value="${p.pp_marca||''}" style="${IS};font-size:11px" placeholder="Toyota" oninput="updatePagoField(${i},'pp_marca',this.value)"></div>
+            <div><div style="font-size:10px;color:var(--text2);margin-bottom:2px">Modelo</div><input value="${p.pp_modelo||''}" style="${IS};font-size:11px" placeholder="Corolla" oninput="updatePagoField(${i},'pp_modelo',this.value)"></div>
+            <div><div style="font-size:10px;color:var(--text2);margin-bottom:2px">Año</div><input type="number" value="${p.pp_anio||''}" style="${IS};font-size:11px" placeholder="2018" oninput="updatePagoField(${i},'pp_anio',this.value)"></div>
+            <div><div style="font-size:10px;color:var(--text2);margin-bottom:2px">Tipo</div><input value="${p.pp_tipo||''}" style="${IS};font-size:11px" placeholder="Sedan" oninput="updatePagoField(${i},'pp_tipo',this.value)"></div>
+            <div><div style="font-size:10px;color:var(--text2);margin-bottom:2px">Color</div><input value="${p.pp_color||''}" style="${IS};font-size:11px" placeholder="Blanco" oninput="updatePagoField(${i},'pp_color',this.value)"></div>
+            <div><div style="font-size:10px;color:var(--text2);margin-bottom:2px">Kms</div><input type="number" value="${p.pp_kms||''}" style="${IS};font-size:11px" placeholder="80000" oninput="updatePagoField(${i},'pp_kms',this.value)"></div>
+            <div><div style="font-size:10px;color:var(--text2);margin-bottom:2px">Patente</div><input value="${p.pp_patente||''}" style="${IS};font-size:11px" placeholder="ABCD12" oninput="updatePagoField(${i},'pp_patente',this.value)"></div>
+          </div>
+        </td>
+      </tr>`;
+    }
+  });
+  document.getElementById('pagos-tbody').innerHTML = html ||
+    '<tr><td colspan="8" style="text-align:center;color:var(--text2);padding:12px;font-size:12px">Sin líneas de pago — haz clic en "+ Agregar línea"</td></tr>';
+  updatePagosTotal();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════════════════
+(async () => {
+  if (GAS_URL === 'PEGA_AQUÍ_LA_URL_DE_TU_APPS_SCRIPT') {
+    toast('⚠ Configura GAS_URL en el código antes de usar el ERP', 'err');
+    return;
+  }
+  await loadEjecutivos();
+  await refreshStock();
+  toggleProveedor();
+  document.getElementById('i-fecha').value = new Date().toISOString().slice(0, 10);
+})();
+</script>
+</body>
+</html>
